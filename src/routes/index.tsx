@@ -72,15 +72,21 @@ function Index() {
           )}
         </section>
 
-        <section className="flex h-[70vh] flex-col rounded-xl border border-neon/20 bg-card/70 p-4 backdrop-blur lg:h-[calc(100vh-90px)]">
+        <section className="flex h-[70vh] flex-col rounded-3xl border border-neon/20 bg-card/70 p-5 backdrop-blur lg:h-[calc(100vh-90px)]">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-xs uppercase tracking-[0.3em] text-muted-foreground">Diálogo</h2>
             {eli.messages.length > 0 && <Button variant="ghost" size="sm" onClick={eli.clearHistory}><Trash2 /> Limpar</Button>}
           </div>
           <Transcript messages={eli.messages} interim={eli.interim} />
-          <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void eli.send(text); setText(""); }}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Digite um comando ou pergunta…" className="h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-neon" />
-            <Button type="submit" size="icon" disabled={!text.trim()} aria-label="Enviar"><Send /></Button>
+          <form className="mt-4 flex items-center gap-3" onSubmit={(e) => { e.preventDefault(); void eli.send(text); setText(""); }}>
+            <div className="flex h-14 flex-1 items-center gap-3 rounded-full border border-input bg-background/70 pl-2 pr-5 transition-colors focus-within:border-neon">
+              <button type="button" onClick={toggleMic} aria-pressed={eli.stt.active} aria-label={eli.stt.active ? "Parar de ouvir" : "Falar"}
+                className={`grid size-10 shrink-0 place-items-center rounded-full border transition-colors ${eli.stt.active ? "border-neon bg-neon text-primary-foreground shadow-neon" : "border-border text-muted-foreground hover:border-neon/60 hover:text-neon"}`}>
+                {eli.stt.active ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+              </button>
+              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Digite um comando ou pergunta…" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+            </div>
+            <Button type="submit" size="icon" disabled={!text.trim()} aria-label="Enviar" className="size-12 shrink-0 rounded-full"><Send className="size-4" /></Button>
           </form>
         </section>
       </div>
