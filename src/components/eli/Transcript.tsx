@@ -15,15 +15,6 @@ export function Transcript({ messages, interim }: { messages: Message[]; interim
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages, interim]);
   return (
     <div className="flex-1 space-y-3 overflow-y-auto pr-1">
-      {!messages.length && !interim && (
-        <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
-          <div className="space-y-2">
-            <p className="font-display text-base text-foreground">Nenhuma conversa ainda.</p>
-            <p>Toque no núcleo para falar ou tente:</p>
-            <p className="font-mono text-xs text-neon/80">"Clima em Salvador" · "Anote comprar pão" · "Quanto é 18 vezes 7"</p>
-          </div>
-        </div>
-      )}
       <AnimatePresence initial={false}>
         {messages.map((m) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
