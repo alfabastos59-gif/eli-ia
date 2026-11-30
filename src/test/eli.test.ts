@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SentenceSplitter } from "@/lib/eli/sentences";
 import { evaluate } from "@/lib/eli/calc";
 import { parseIntent } from "@/lib/eli/commands";
+import { SYSTEM } from "@/lib/eli/persona";
 
 describe("sentence streaming", () => {
   it("emits a sentence as soon as its terminal punctuation and following space arrive", () => {
@@ -28,5 +29,12 @@ describe("commands", () => {
   });
   it("adds notes", () => {
     expect(parseIntent("anote comprar pão")).toEqual({ kind: "note.add", text: "comprar pão" });
+  });
+});
+
+describe("identity", () => {
+  it("ties the E.L.I. name to its creator Eliel Bastos", () => {
+    expect(SYSTEM).toContain("Eliel Bastos");
+    expect(SYSTEM).toMatch(/homenagem ao seu criador/i);
   });
 });

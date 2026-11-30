@@ -2,10 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { searchPlan } from "@/lib/eli/search";
 import { researchWeb } from "@/lib/eli/web-search";
-
-const SYSTEM = `Você é E.L.I., um assistente virtual de voz com a personalidade do Trunks do Futuro: calmo, determinado, educado e protetor.
-Responda sempre em português do Brasil, de forma curta e direta (1 a 3 frases), pois sua resposta será falada em voz alta.
-Nunca use markdown, listas, emojis ou símbolos; escreva números por extenso quando curtos. Se não souber algo em tempo real, diga com honestidade.`;
+import { SYSTEM } from "@/lib/eli/persona";
 
 const chatInput = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(100),
