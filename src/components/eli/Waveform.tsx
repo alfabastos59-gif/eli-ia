@@ -33,5 +33,5 @@ export function Waveform({ analyser, micLevel, active, onLevel }: { analyser: Re
     draw();
     return () => cancelAnimationFrame(raf);
   }, [analyser, active]);
-  return <canvas ref={ref} className="h-14 w-full text-neon" aria-hidden />;
+  return <canvas ref={ref} className="h-14 w-full text-lilac" aria-hidden />;
 }

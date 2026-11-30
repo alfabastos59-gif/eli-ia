@@ -14,7 +14,7 @@ export function EnergyCore({ state, level, onClick }: { state: EliState; level: 
       <motion.div className={`absolute inset-0 rounded-full ${err ? "bg-destructive/20" : "bg-neon/10"} blur-3xl`}
         animate={{ scale: speaking ? [1, 1.25 + level * 0.4, 1] : state === "listening" ? [1, 1.08, 1] : 1, opacity: state === "standby" ? 0.5 : 1 }}
         transition={{ duration: speaking ? 0.6 : 2.4, repeat: Infinity, ease: "easeInOut" }} />
-      <motion.div className={`absolute inset-4 rounded-full border ${err ? "border-destructive/60" : "border-neon/40"} border-dashed`}
+      <motion.div className={`absolute inset-4 rounded-full border ${err ? "border-destructive/60" : "border-lilac/45"} border-dashed`}
         animate={{ rotate: 360 }} transition={{ duration: spin ? 3 : 24, repeat: Infinity, ease: "linear" }} />
       <motion.div className={`absolute inset-10 rounded-full border-2 ${err ? "border-destructive/70" : "border-neon/60"}`}
         style={{ borderTopColor: "transparent", borderBottomColor: "transparent" }}

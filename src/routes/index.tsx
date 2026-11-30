@@ -94,7 +94,7 @@ function Index() {
       <AnimatePresence>
         {eli.panel && (
           <motion.aside initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", damping: 28, stiffness: 260 }}
-            className="fixed inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l border-neon/30 bg-popover p-4 shadow-2xl">
+            className="fixed inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l border-lilac/35 bg-popover p-4 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-sm uppercase tracking-[0.3em]">{eli.panel === "notes" ? "Anotações" : "Calculadora"}</h2>
               <Button variant="ghost" size="icon" aria-label="Fechar painel" onClick={() => eli.setPanel(null)}><X /></Button>

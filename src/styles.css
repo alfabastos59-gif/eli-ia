@@ -74,36 +74,38 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.16 0.03 165);
-  --foreground: oklch(0.95 0.03 150);
-  --card: oklch(0.2 0.04 165);
-  --card-foreground: oklch(0.95 0.03 150);
-  --popover: oklch(0.18 0.035 165);
-  --popover-foreground: oklch(0.95 0.03 150);
-  --primary: oklch(0.87 0.29 142);
-  --primary-foreground: oklch(0.16 0.03 165);
-  --secondary: oklch(0.27 0.05 165);
-  --secondary-foreground: oklch(0.95 0.03 150);
-  --muted: oklch(0.25 0.04 165);
-  --muted-foreground: oklch(0.7 0.05 155);
-  --accent: oklch(0.3 0.07 160);
-  --accent-foreground: oklch(0.95 0.03 150);
+  --background: oklch(0.16 0.035 262);
+  --foreground: oklch(0.95 0.02 260);
+  --card: oklch(0.2 0.045 262);
+  --card-foreground: oklch(0.95 0.02 260);
+  --popover: oklch(0.18 0.04 262);
+  --popover-foreground: oklch(0.95 0.02 260);
+  --primary: oklch(0.72 0.19 250);
+  --primary-foreground: oklch(0.16 0.035 262);
+  --secondary: oklch(0.27 0.05 268);
+  --secondary-foreground: oklch(0.95 0.02 260);
+  --muted: oklch(0.25 0.04 266);
+  --muted-foreground: oklch(0.72 0.05 262);
+  --accent: oklch(0.32 0.09 292);
+  --accent-foreground: oklch(0.96 0.02 292);
   --destructive: oklch(0.65 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.32 0.05 165);
-  --input: oklch(0.34 0.05 165);
-  --ring: oklch(0.87 0.29 142);
-  --neon: oklch(0.87 0.29 142);
-  --core: oklch(0.33 0.06 165);
-  --core-deep: oklch(0.24 0.05 165);
-  --core-foreground: oklch(0.97 0.08 145);
-  --chart-1: oklch(0.87 0.29 142); --chart-2: oklch(0.6 0.12 165); --chart-3: oklch(0.45 0.08 165); --chart-4: oklch(0.8 0.15 120); --chart-5: oklch(0.7 0.1 180);
-  --sidebar: oklch(0.18 0.035 165); --sidebar-foreground: oklch(0.95 0.03 150); --sidebar-primary: oklch(0.87 0.29 142); --sidebar-primary-foreground: oklch(0.16 0.03 165);
-  --sidebar-accent: oklch(0.27 0.05 165); --sidebar-accent-foreground: oklch(0.95 0.03 150); --sidebar-border: oklch(0.32 0.05 165); --sidebar-ring: oklch(0.87 0.29 142);
+  --border: oklch(0.32 0.05 266);
+  --input: oklch(0.34 0.05 266);
+  --ring: oklch(0.78 0.17 292);
+  --neon: oklch(0.75 0.2 250);
+  --lilac: oklch(0.78 0.17 292);
+  --core: oklch(0.33 0.08 266);
+  --core-deep: oklch(0.22 0.06 268);
+  --core-foreground: oklch(0.97 0.05 260);
+  --chart-1: oklch(0.75 0.2 250); --chart-2: oklch(0.7 0.15 292); --chart-3: oklch(0.45 0.08 266); --chart-4: oklch(0.78 0.17 292); --chart-5: oklch(0.6 0.12 250);
+  --sidebar: oklch(0.18 0.04 262); --sidebar-foreground: oklch(0.95 0.02 260); --sidebar-primary: oklch(0.72 0.19 250); --sidebar-primary-foreground: oklch(0.16 0.035 262);
+  --sidebar-accent: oklch(0.27 0.05 268); --sidebar-accent-foreground: oklch(0.95 0.02 260); --sidebar-border: oklch(0.32 0.05 266); --sidebar-ring: oklch(0.78 0.17 292);
 }
 
 @theme inline {
   --color-neon: var(--neon);
+  --color-lilac: var(--lilac);
   --color-core: var(--core);
   --color-core-foreground: var(--core-foreground);
   --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
@@ -112,7 +114,7 @@
 }
 
 @utility shadow-neon { box-shadow: 0 0 12px var(--neon); }
-@utility shadow-core { box-shadow: 0 0 40px color-mix(in oklab, var(--neon) 45%, transparent), inset 0 0 40px color-mix(in oklab, var(--neon) 35%, transparent); background: radial-gradient(circle at 50% 40%, var(--core), var(--core-deep)); }
+@utility shadow-core { box-shadow: 0 0 40px color-mix(in oklab, var(--neon) 40%, transparent), 0 0 70px color-mix(in oklab, var(--lilac) 28%, transparent), inset 0 0 40px color-mix(in oklab, var(--lilac) 30%, transparent); background: radial-gradient(circle at 50% 40%, var(--core), var(--core-deep)); }
 @utility bg-grid {
   background-image: linear-gradient(color-mix(in oklab, var(--neon) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--neon) 8%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
