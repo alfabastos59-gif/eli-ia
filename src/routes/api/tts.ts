@@ -55,7 +55,7 @@ async function gemini(text: string, userKey: string | undefined, signal: AbortSi
     headers: { Authorization: `Bearer ${process.env["LOVABLE_API_KEY"] ?? ""}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: "google/gemini-3.1-flash-tts-preview", contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen, stream_format: "audio" }),
   });
-  if (!r.ok) throw new Error(`Gemini TTS ${r.status}`);
+  if (!r.ok) throw new Error(`Gemini TTS ${r.status}: ${(await r.text().catch(() => "")).slice(0, 200)}`);
   return wavToPcm(new Uint8Array(await r.arrayBuffer()));
 }
 
@@ -65,7 +65,7 @@ export const Route = createFileRoute("/api/tts")({
       POST: async ({ request }) => {
         const b = (await request.json().catch(() => null)) as { text?: string; fishKey?: string; fishReferenceId?: string; geminiKey?: string; provider?: string } | null;
         const text = b?.text?.trim().slice(0, 600);
-        if (!text) return Response.json({ error: "Texto vazio" }, { status: 400 });
+        if (!text || !/[\p{L}\p{N}]/u.test(text)) return new Response(new Uint8Array(0) as unknown as BodyInit, { headers: { "content-type": "audio/pcm", "x-voice-provider": "none" } });
         const origin = new URL(request.url).origin;
         const fishKey = b?.fishKey?.trim() || process.env["FISH_API_KEY"];
         const refId = b?.fishReferenceId?.trim() || process.env["FISH_REFERENCE_ID"] || undefined;
@@ -84,7 +84,7 @@ export const Route = createFileRoute("/api/tts")({
           } catch (e) { errors.push(String(e)); }
         }
         console.error("tts failed", errors);
-        return Response.json({ error: errors.join(" | ") || "Sem provedor" }, { status: 502 });
+        return Response.json({ error: errors.join(" | ") || "Sem provedor" }, { status: 503 });
       },
     },
   },
