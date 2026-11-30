@@ -1,6 +1,7 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { parseHTML } from "linkedom";
 import { searchPlan, type WebResearch, type WebSource, type WebStatus } from "./search";
+import { currencyCode, currencySources } from "./currency";
 
 function plain(html: string) {
   return (parseHTML(`<html><body>${html}</body></html>`).document.body.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -62,22 +63,69 @@ async function wikipedia(query: string, signal: AbortSignal): Promise<WebSource[
   return (data.query?.search ?? []).flatMap((item) => typeof item.title === "string" && typeof item.snippet === "string" ? [{ title: item.title.slice(0, 180), snippet: plain(item.snippet).slice(0, 700), url: `https://pt.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`, provider: "Wikipedia" as const }] : []);
 }
 
-// Fetch only fixed providers; never follow arbitrary source URLs or relay bot checks.
-export const researchWeb = createServerOnlyFn(async (text: string, signal: AbortSignal): Promise<WebResearch> => {
-  const plan = searchPlan(text);
-  const [ddg, wiki] = await Promise.allSettled([exaSearch(plan.query, signal), plan.wikipedia ? wikipedia(plan.query, signal) : Promise.resolve([])]);
-  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-  const sources = [...(ddg.status === "fulfilled" ? ddg.value : []), ...(wiki.status === "fulfilled" ? wiki.value : [])];
-  let status: WebStatus = sources.length ? "found" : "empty";
-  let notice = "Busca gratuita (Exa via Agent-Reach): os trechos podem estar incompletos ou defasados; não garantem dados em tempo real.";
-  if (ddg.status === "rejected") {
-    const blocked = ddg.reason instanceof Error && ddg.reason.message === "blocked";
-    status = blocked ? "blocked" : "error";
-    notice = blocked ? "A busca (Exa via Agent-Reach) recusou ou limitou esta consulta." : "A busca (Exa via Agent-Reach) não respondeu.";
-    notice += sources.length ? " A Wikipedia oferece apenas contexto enciclopédico, não dados em tempo real." : " A conversa continua, mas não foi possível verificar informações na web.";
-  } else if (!ddg.value.length) {
-    notice = "A busca não trouxe resultados utilizáveis." + (sources.length ? " Usando apenas contexto enciclopédico da Wikipedia." : " Não foi possível verificar informações na web.");
+export function parseDuckDuckGo(html: string): WebSource[] {
+  const document = parseHTML(html).document;
+  const sources: WebSource[] = [];
+  for (const result of document.querySelectorAll(".result")) {
+    const anchor = result.querySelector(".result__a");
+    const href = anchor?.getAttribute("href");
+    if (!href) continue;
+    try {
+      let url = new URL(href, "https://duckduckgo.com");
+      const target = url.searchParams.get("uddg");
+      if (target && (url.hostname === "duckduckgo.com" || url.hostname.endsWith(".duckduckgo.com"))) url = new URL(target);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || sources.some((s) => s.url === url.href)) continue;
+      const title = anchor?.textContent?.trim();
+      if (!title) continue;
+      sources.push({ title: title.slice(0, 180), url: url.href, snippet: (result.querySelector(".result__snippet")?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 700), provider: "DuckDuckGo" });
+      if (sources.length === 5) break;
+    } catch { /* discard unsafe or malformed links */ }
   }
+  return sources;
+}
+
+async function duckDuckGo(query: string, signal: AbortSignal) {
+  const url = new URL("https://html.duckduckgo.com/html/");
+  url.searchParams.set("q", query);
+  const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) });
+  const html = (await response.text()).slice(0, 1_000_000);
+  if ([403, 429].includes(response.status) || /anomaly\.js|challenge-form|confirm this search was made by a human/i.test(html)) throw new Error("blocked");
+  if (!response.ok) throw new Error("unavailable");
+  return parseDuckDuckGo(html);
+}
+
+export type ExaSearch = (query: string, signal: AbortSignal) => Promise<WebSource[]>;
+
+// Fetch only fixed providers; never follow arbitrary source URLs or relay bot checks.
+export const researchWeb = createServerOnlyFn(async (text: string, signal: AbortSignal, ownExa?: ExaSearch): Promise<WebResearch> => {
+  const plan = searchPlan(text);
+  const code = currencyCode(text);
+  if (code) {
+    const sources = await currencySources(code, signal);
+    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+    if (sources.length) return { sources, status: "found", checkedAt: new Date().toISOString(), notice: sources[0]?.provider === "Frankfurter" ? "A fonte principal de câmbio está indisponível. Usando referência diária do Banco Central Europeu; confira a data, pois não é uma cotação em tempo real." : "Última cotação disponível na AwesomeAPI. A atualização da fonte, não a hora da consulta, indica a idade do valor. Não representa necessariamente a taxa do seu banco." };
+  }
+  const [exa, wiki] = await Promise.allSettled([ownExa ? ownExa(plan.query, signal) : exaSearch(plan.query, signal), plan.wikipedia ? wikipedia(plan.query, signal) : Promise.resolve([])]);
+  let fallback: PromiseSettledResult<WebSource[]> | null = null;
+  if (exa.status === "rejected" || !exa.value.length) {
+    try { fallback = { status: "fulfilled", value: await duckDuckGo(plan.query, signal) }; }
+    catch (reason) { fallback = { status: "rejected", reason }; }
+  }
+  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+  const sources = [...(exa.status === "fulfilled" ? exa.value : []), ...(fallback?.status === "fulfilled" ? fallback.value : []), ...(wiki.status === "fulfilled" ? wiki.value : [])].filter((source, i, all) => all.findIndex((s) => s.url === source.url) === i).slice(0, 7);
+  let status: WebStatus = sources.length ? "found" : "empty";
+  let notice = "Busca Exa: os trechos podem estar incompletos ou defasados; não garantem dados em tempo real.";
+  if (fallback) {
+    const blocked = [exa, fallback].some((result) => result.status === "rejected" && result.reason instanceof Error && result.reason.message === "blocked");
+    const foundWeb = fallback.status === "fulfilled" && fallback.value.length > 0;
+    if (foundWeb) notice = "Exa indisponível ou sem resultados; usando DuckDuckGo como alternativa. Os trechos podem estar defasados e não garantem dados em tempo real.";
+    else {
+      status = sources.length ? "found" : blocked ? "blocked" : exa.status === "rejected" || fallback.status === "rejected" ? "error" : "empty";
+      notice = blocked ? "Exa ou DuckDuckGo bloquearam ou limitaram a consulta." : "Exa e DuckDuckGo não trouxeram resultados utilizáveis.";
+      notice += sources.length ? " Usando somente contexto enciclopédico da Wikipedia, não informações em tempo real." : " A conversa continua, mas não foi possível verificar informações na web.";
+    }
+  }
+  if (code) notice += " As fontes diretas de câmbio também não responderam; não foi possível obter uma cotação estruturada.";
   if (plan.wikipedia && wiki.status === "rejected") notice += " A Wikipedia também está indisponível.";
   return { sources, notice, checkedAt: new Date().toISOString(), status };
 });
