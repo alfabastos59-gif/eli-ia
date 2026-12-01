@@ -49,19 +49,38 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    if (env && typeof env === "object") {
-      for (const [key, value] of Object.entries(env)) {
-        if (typeof value === "string" && !process.env[key]) {
-          process.env[key] = value;
+    try {
+      if (typeof globalThis !== "undefined") {
+        if (!("process" in globalThis) || !(globalThis as any).process) {
+          (globalThis as any).process = { env: {} };
+        } else if (!(globalThis as any).process.env) {
+          (globalThis as any).process.env = {};
         }
       }
+
+      if (env && typeof env === "object") {
+        for (const [key, value] of Object.entries(env)) {
+          if (typeof value === "string") {
+            try {
+              if (process?.env && !process.env[key]) {
+                process.env[key] = value;
+              }
+            } catch {
+              // Ignore if read-only property in worker runtime
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore environment injection failures
     }
+
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
-      console.error(error);
+      console.error("SSR catastrophic error:", error);
       return new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
