@@ -94,10 +94,8 @@ async function duckDuckGo(query: string, signal: AbortSignal) {
   return parseDuckDuckGo(html);
 }
 
-export type ExaSearch = (query: string, signal: AbortSignal) => Promise<WebSource[]>;
-
 // Fetch only fixed providers; never follow arbitrary source URLs or relay bot checks.
-export const researchWeb = createServerOnlyFn(async (text: string, signal: AbortSignal, ownExa?: ExaSearch): Promise<WebResearch> => {
+export const researchWeb = createServerOnlyFn(async (text: string, signal: AbortSignal): Promise<WebResearch> => {
   const plan = searchPlan(text);
   const code = currencyCode(text);
   if (code) {
@@ -105,7 +103,7 @@ export const researchWeb = createServerOnlyFn(async (text: string, signal: Abort
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     if (sources.length) return { sources, status: "found", checkedAt: new Date().toISOString(), notice: sources[0]?.provider === "Frankfurter" ? "A fonte principal de câmbio está indisponível. Usando referência diária do Banco Central Europeu; confira a data, pois não é uma cotação em tempo real." : "Última cotação disponível na AwesomeAPI. A atualização da fonte, não a hora da consulta, indica a idade do valor. Não representa necessariamente a taxa do seu banco." };
   }
-  const [exa, wiki] = await Promise.allSettled([ownExa ? ownExa(plan.query, signal) : exaSearch(plan.query, signal), plan.wikipedia ? wikipedia(plan.query, signal) : Promise.resolve([])]);
+  const [exa, wiki] = await Promise.allSettled([exaSearch(plan.query, signal), plan.wikipedia ? wikipedia(plan.query, signal) : Promise.resolve([])]);
   let fallback: PromiseSettledResult<WebSource[]> | null = null;
   if (exa.status === "rejected" || !exa.value.length) {
     try { fallback = { status: "fulfilled", value: await duckDuckGo(plan.query, signal) }; }

@@ -3,6 +3,7 @@ import { searchPlan } from "@/lib/eli/search";
 
 vi.mock("@tanstack/react-start", () => ({ createServerOnlyFn: (fn: unknown) => fn }));
 import { parseExa, researchWeb } from "@/lib/eli/web-search";
+import { awesomeSource, currencyCode, frankfurterSource } from "@/lib/eli/currency";
 
 afterEach(() => vi.unstubAllGlobals());
 const sse = (text: string) => new Response(`event: message\ndata: ${JSON.stringify({ result: { content: [{ type: "text", text }] } })}\n`);
@@ -28,11 +29,31 @@ describe("web research via Agent-Reach (Exa)", () => {
   it("reports blocked on rate limit without breaking the chat", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response("x", { status: 429 }));
     vi.stubGlobal("fetch", fetcher);
-    const result = await researchWeb("Qual a cotação do dólar hoje?", new AbortController().signal);
+    const result = await researchWeb("Últimas notícias sobre IA", new AbortController().signal);
     expect(result.status).toBe("blocked");
     expect(result.sources).toEqual([]);
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
     expect(String(fetcher.mock.calls[0]?.[0])).toBe("https://mcp.exa.ai/mcp");
+  });
+  it("uses DuckDuckGo when Exa is rate limited", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("x", { status: 429 })).mockResolvedValueOnce(new Response('<div class="result"><a class="result__a" href="/l/?uddg=https%3A%2F%2Fexample.com%2Fia">IA hoje</a><div class="result__snippet">Novidade</div></div>')));
+    const result = await researchWeb("Últimas notícias sobre IA", new AbortController().signal);
+    expect(result).toMatchObject({ status: "found", sources: [{ provider: "DuckDuckGo", url: "https://example.com/ia" }] });
+  });
+  it("detects supported currency quotes only", () => {
+    expect(currencyCode("Qual a cotação do dólar?")).toBe("USD");
+    expect(currencyCode("Notícias sobre o dólar")).toBeNull();
+  });
+  it("keeps the source date and rejects invalid quotes", () => {
+    expect(awesomeSource({ USDBRL: { code: "USD", codein: "BRL", bid: "5.4", ask: "5.5", timestamp: "1700000000" } }, "USD")?.snippet).toContain("2023-11-14");
+    expect(awesomeSource({ USDBRL: { code: "USD", codein: "BRL", bid: "-1", ask: "5", timestamp: "1700000000" } }, "USD")).toBeNull();
+  });
+  it("labels the daily fallback as not real-time", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("{}", { status: 429 })).mockResolvedValueOnce(Response.json({ base: "USD", date: "2026-11-27", rates: { BRL: 5.4984 } })));
+    const result = await researchWeb("Qual a cotação do dólar?", new AbortController().signal);
+    expect(result.sources[0]?.provider).toBe("Frankfurter");
+    expect(result.notice).toContain("não é uma cotação em tempo real");
+    expect(frankfurterSource({ base: "USD", date: "bad", rates: { BRL: 5 } }, "USD")).toBeNull();
   });
   it("reports connection errors and keeps going", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));

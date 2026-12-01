@@ -32,5 +32,5 @@ use the editor.
 ## Architecture
 - E.L.I. voice assistant: `/api/chat` streams plain text, `/api/tts` returns raw PCM16 24 kHz (Fish → Gemini fallback), `/api/stt` transcribes recorder audio; browser speech is the last voice fallback. Why: one simple audio format for gapless sentence-by-sentence playback.
 - Client logic lives in `src/hooks/useAudioPlayer|useSpeechRecognition|useVoiceAssistant` and pure helpers in `src/lib/eli/` (commands, sentences, calc, notes, weather). Why: keep UI components thin and logic testable.
-- Web research uses fixed Exa, DuckDuckGo fallback and Wikipedia providers in a server-only helper; an optional linked Exa account takes precedence over anonymous MCP. Return source metadata in the existing response header. Why: handle provider limits without arbitrary URL fetching or changing voice streaming.
+- Web research uses fixed free Exa MCP, DuckDuckGo fallback and Wikipedia providers in a server-only helper, returning source metadata in the existing response header. Why: handle provider limits without paid keys, arbitrary URL fetching or voice-stream changes.
 - Currency research tries AwesomeAPI then Frankfurter daily reference for supported fiat currencies, validating values and retaining source dates. Why: never misrepresent a daily or stale quote as real-time data.
