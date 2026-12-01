@@ -24,26 +24,50 @@ export const Route = createFileRoute("/api/chat")({
           { role: "system", content: SYSTEM + (body.context ? `\nContexto: ${body.context}` : "") + webContext },
           ...body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content).slice(0, 4000) })),
         ];
-        const userKey = body.geminiKey?.trim();
-        const upstream = userKey
-          ? await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
-              method: "POST",
-              headers: { Authorization: `Bearer ${userKey}`, "Content-Type": "application/json" },
-              body: JSON.stringify({ model: "gemini-2.5-flash", stream: true, reasoning_effort: "none", messages }),
-              signal: request.signal,
-            })
-          : await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-              method: "POST",
-              headers: { Authorization: `Bearer ${process.env["LOVABLE_API_KEY"] ?? ""}`, "Content-Type": "application/json" },
-              body: JSON.stringify({ model: "openai/gpt-6.1-sol", stream: true, reasoning_effort: "low", messages }),
-              signal: request.signal,
-            });
+        const geminiKey = body.geminiKey?.trim() || process.env["GEMINI_API_KEY"]?.trim();
+        const lovableKey = process.env["LOVABLE_API_KEY"]?.trim();
+
+        async function requestGemini(key: string) {
+          return fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "gemini-2.5-flash", stream: true, reasoning_effort: "none", messages }),
+            signal: request.signal,
+          });
+        }
+
+        async function requestLovable(key: string) {
+          return fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "openai/gpt-6.1-sol", stream: true, reasoning_effort: "low", messages }),
+            signal: request.signal,
+          });
+        }
+
+        let upstream: Response;
+        if (geminiKey) {
+          upstream = await requestGemini(geminiKey);
+          if (!upstream.ok && lovableKey) {
+            console.warn("Gemini retornou erro, tentando gateway Lovable como alternativa...");
+            const fallback = await requestLovable(lovableKey);
+            if (fallback.ok) upstream = fallback;
+          }
+        } else if (lovableKey) {
+          upstream = await requestLovable(lovableKey);
+        } else {
+          return Response.json(
+            { error: "Nenhuma chave de IA configurada. Adicione sua chave Gemini nas configurações ou configure GEMINI_API_KEY no projeto." },
+            { status: 503 }
+          );
+        }
+
         if (!upstream.ok || !upstream.body) {
           const detail = await upstream.text().catch(() => "");
           let msg = "A IA não respondeu agora.";
           if (upstream.status === 429) msg = "Muitas requisições. Aguarde alguns segundos.";
-          else if (upstream.status === 402) msg = "Créditos de IA esgotados no workspace.";
-          else if (upstream.status === 401 || upstream.status === 403) msg = userKey ? "Chave Gemini inválida ou sem permissão." : "Acesso à IA negado.";
+          else if (upstream.status === 402) msg = "Créditos de IA esgotados no workspace. Configure sua chave Gemini nas opções para continuar.";
+          else if (upstream.status === 401 || upstream.status === 403) msg = geminiKey ? "Chave Gemini inválida ou sem permissão." : "Chave de IA não autorizada ou ausente no ambiente publicado.";
           console.error("chat upstream", upstream.status, detail.slice(0, 300));
           return Response.json({ error: msg }, { status: upstream.status });
         }

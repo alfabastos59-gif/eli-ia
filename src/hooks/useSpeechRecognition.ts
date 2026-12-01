@@ -36,28 +36,74 @@ export function useSpeechRecognition({ onFinal, onInterim, onSpeechStart }: Opts
   const startNative = useCallback(() => {
     const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
     const C = (w.SpeechRecognition || w.webkitSpeechRecognition)!;
-    const r = new C();
-    r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
+    let r: SR | null = null;
     let spoke = false;
-    r.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i]!;
-        const t = res[0].transcript;
-        if (res.isFinal) { spoke = false; if (t.trim()) cb.current.onFinal(t.trim()); }
-        else interim += t;
+
+    const init = () => {
+      if (!activeRef.current) return;
+      r = new C();
+      r.lang = "pt-BR";
+      r.continuous = true;
+      r.interimResults = true;
+      spoke = false;
+
+      r.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const res = e.results[i]!;
+          const t = res[0].transcript;
+          if (res.isFinal) {
+            spoke = false;
+            if (t.trim()) cb.current.onFinal(t.trim());
+          } else {
+            interim += t;
+          }
+        }
+        if (interim.trim().length > 2 && !spoke) {
+          spoke = true;
+          cb.current.onSpeechStart?.();
+        }
+        cb.current.onInterim?.(interim);
+      };
+
+      r.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          setError("Permissão do microfone negada.");
+          activeRef.current = false;
+          setActive(false);
+        } else if (e.error === "network") {
+          setError("Reconhecimento nativo sem rede; usando gravação.");
+        }
+      };
+
+      r.onend = () => {
+        if (activeRef.current) {
+          setTimeout(() => {
+            if (activeRef.current) init();
+          }, 150);
+        }
+      };
+
+      try {
+        r.start();
+        recRef.current = r;
+      } catch {
+        if (activeRef.current) {
+          setTimeout(() => {
+            if (activeRef.current) init();
+          }, 250);
+        }
       }
-      if (interim.trim().length > 2 && !spoke) { spoke = true; cb.current.onSpeechStart?.(); }
-      cb.current.onInterim?.(interim);
     };
-    r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") { setError("Permissão do microfone negada."); activeRef.current = false; setActive(false); }
-      else if (e.error === "network") setError("Reconhecimento nativo sem rede; usando gravação.");
+
+    init();
+
+    cleanupRef.current = () => {
+      if (r) {
+        r.onend = null;
+        try { r.abort(); } catch { /* */ }
+      }
     };
-    r.onend = () => { if (activeRef.current) { try { r.start(); } catch { /* */ } } };
-    r.start();
-    recRef.current = r;
-    cleanupRef.current = () => { r.onend = null; try { r.abort(); } catch { /* */ } };
   }, []);
 
   const startRecorder = useCallback(async () => {

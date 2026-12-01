@@ -38,10 +38,11 @@ function wavToPcm(buf: Uint8Array) {
 async function gemini(text: string, userKey: string | undefined, signal: AbortSignal) {
   const prompt = `Fale em português do Brasil, com voz jovem, calma e determinada: ${text}`;
   const gen = { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } } };
-  if (userKey) {
+  const effectiveGeminiKey = userKey?.trim() || process.env["GEMINI_API_KEY"]?.trim();
+  if (effectiveGeminiKey) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent`, {
       method: "POST", signal,
-      headers: { "x-goog-api-key": userKey, "Content-Type": "application/json" },
+      headers: { "x-goog-api-key": effectiveGeminiKey, "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: gen }),
     });
     if (r.ok) {
@@ -50,13 +51,16 @@ async function gemini(text: string, userKey: string | undefined, signal: AbortSi
       if (b64) return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     }
   }
-  const r = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
-    method: "POST", signal,
-    headers: { Authorization: `Bearer ${process.env["LOVABLE_API_KEY"] ?? ""}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "google/gemini-3.1-flash-tts-preview", contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen, stream_format: "audio" }),
-  });
-  if (!r.ok) throw new Error(`Gemini TTS ${r.status}: ${(await r.text().catch(() => "")).slice(0, 200)}`);
-  return wavToPcm(new Uint8Array(await r.arrayBuffer()));
+  const lovableKey = process.env["LOVABLE_API_KEY"]?.trim();
+  if (lovableKey) {
+    const r = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
+      method: "POST", signal,
+      headers: { Authorization: `Bearer ${lovableKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "google/gemini-3.1-flash-tts-preview", contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen, stream_format: "audio" }),
+    });
+    if (r.ok) return wavToPcm(new Uint8Array(await r.arrayBuffer()));
+  }
+  throw new Error("Nenhum provedor de voz Gemini disponível");
 }
 
 export const Route = createFileRoute("/api/tts")({
