@@ -67,4 +67,14 @@ describe("web research via Agent-Reach (Exa)", () => {
     expect(result.status).toBe("found");
     expect(result.sources[0]?.url).toBe("https://example.com/solar");
   });
+  it("uses the official Exa API with EXA_API_KEY", async () => {
+    vi.stubEnv("EXA_API_KEY", "test-key");
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ results: [{ title: "IA hoje", url: "https://example.com/ia", highlights: ["Novidade em IA"] }] }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await researchWeb("pesquise notícias de IA hoje", new AbortController().signal);
+    expect(String(fetcher.mock.calls[0]?.[0])).toBe("https://api.exa.ai/search");
+    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({ type: "lite", contents: { highlights: true } });
+    expect(result.sources[0]).toMatchObject({ provider: "Exa", url: "https://example.com/ia", snippet: "Novidade em IA" });
+    vi.unstubAllEnvs();
+  });
 });

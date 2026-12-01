@@ -1,5 +1,5 @@
 # Melhorias da pesquisa do E.L.I.
-- [ ] Conta Exa própria: conexão recusada; aguarda decisão do usuário.
+- [x] Conta Exa própria via chave EXA_API_KEY.
 - [x] Tentar DuckDuckGo automaticamente quando o Exa falhar.
 - [x] Consultar câmbio diretamente, com data da cotação e fonte.
 - [x] Testar alternativas, falhas e consultas reais.

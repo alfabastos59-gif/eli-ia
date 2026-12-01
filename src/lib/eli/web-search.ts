@@ -37,7 +37,43 @@ export function parseExa(text: string): WebSource[] {
   return sources;
 }
 
+const EXA_API = "https://api.exa.ai/search";
+const EXA_OBJECTIVE = "Responder por voz, em português, à pergunta do usuário com fatos atuais e verificáveis; priorize páginas que tragam o dado pedido (valores, datas, nomes) e descarte páginas genéricas ou desatualizadas.";
+
+// Official Exa REST search with the user's key (recommended request per build-with-exa; `lite` suits voice latency).
+async function exaApiSearch(query: string, key: string, signal: AbortSignal): Promise<WebSource[]> {
+  const response = await fetch(EXA_API, {
+    method: "POST",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+    headers: { "Content-Type": "application/json", "x-api-key": key },
+    body: JSON.stringify({ query, objective: EXA_OBJECTIVE, type: "lite", numResults: 5, contents: { highlights: true } }),
+  });
+  if (response.status === 402 || response.status === 429) throw new Error("blocked");
+  if (!response.ok) { console.error("exa api", response.status, (await response.text().catch(() => "")).slice(0, 300)); throw new Error("unavailable"); }
+  const data = await response.json() as { results?: { title?: string | null; url?: string; highlights?: string[]; text?: string }[] };
+  const sources: WebSource[] = [];
+  for (const r of data.results ?? []) {
+    try {
+      const url = new URL(r.url ?? "");
+      if (!["http:", "https:"].includes(url.protocol) || sources.some((s) => s.url === url.href)) continue;
+      const snippet = (r.highlights?.join(" ") ?? r.text ?? "").replace(/\s+/g, " ").trim();
+      sources.push({ title: (r.title || url.hostname).slice(0, 180), url: url.href, snippet: snippet.slice(0, 700), provider: "Exa" });
+      if (sources.length === 5) break;
+    } catch { /* discard malformed links */ }
+  }
+  return sources;
+}
+
 async function exaSearch(query: string, signal: AbortSignal): Promise<WebSource[]> {
+  const key = process.env["EXA_API_KEY"]?.trim();
+  if (key) {
+    try { return await exaApiSearch(query, key, signal); }
+    catch (e) { if (signal.aborted) throw e; /* fall back to the shared MCP endpoint */ }
+  }
+  return exaMcpSearch(query, signal);
+}
+
+async function exaMcpSearch(query: string, signal: AbortSignal): Promise<WebSource[]> {
   const response = await fetch(EXA_MCP, {
     method: "POST",
     signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
