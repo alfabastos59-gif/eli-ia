@@ -1,4 +1,7 @@
 # Melhorias da pesquisa do E.L.I.
+- [x] Adaptar leitura de repositórios públicos e geração de wiki do GitHub-Wiki-Agent.
+- [x] Exibir três páginas com cópia, download e salvamento nas anotações.
+- [x] Testar análise, falhas e geração real pela interface.
 - [x] Conta Exa própria via chave EXA_API_KEY.
 - [x] Tentar DuckDuckGo automaticamente quando o Exa falhar.
 - [x] Consultar câmbio diretamente, com data da cotação e fonte.

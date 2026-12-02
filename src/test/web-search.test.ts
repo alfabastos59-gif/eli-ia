@@ -1,11 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { searchPlan } from "@/lib/eli/search";
 
 vi.mock("@tanstack/react-start", () => ({ createServerOnlyFn: (fn: unknown) => fn }));
 import { parseExa, researchWeb } from "@/lib/eli/web-search";
 import { awesomeSource, currencyCode, frankfurterSource } from "@/lib/eli/currency";
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => vi.stubEnv("EXA_API_KEY", ""));
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 const sse = (text: string) => new Response(`event: message\ndata: ${JSON.stringify({ result: { content: [{ type: "text", text }] } })}\n`);
 
 describe("web research via Agent-Reach (Exa)", () => {

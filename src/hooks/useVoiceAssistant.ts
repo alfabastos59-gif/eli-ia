@@ -7,9 +7,10 @@ import { notesStore } from "@/lib/eli/notes";
 import { currentPlace, geocode, weatherReport } from "@/lib/eli/weather";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "@/lib/eli/settings";
 import { searchPlan, type WebSource, type WebStatus } from "@/lib/eli/search";
+import { githubPlan, wikiPages } from "@/lib/eli/github";
 
 export type EliState = "standby" | "listening" | "processing" | "speaking" | "executing" | "error";
-export type Message = { id: string; role: "user" | "assistant"; text: string; meta?: string; pending?: boolean; searching?: boolean; sources?: Pick<WebSource, "title" | "url" | "provider">[]; webNotice?: string; checkedAt?: string; webStatus?: WebStatus };
+export type Message = { id: string; role: "user" | "assistant"; text: string; meta?: string; pending?: boolean; searching?: boolean; githubLoading?: boolean; wiki?: boolean; sources?: Pick<WebSource, "title" | "url" | "provider">[]; webNotice?: string; checkedAt?: string; webStatus?: WebStatus };
 
 export function useVoiceAssistant() {
   const player = useAudioPlayer();
@@ -35,7 +36,7 @@ export function useVoiceAssistant() {
     abortRef.current?.abort();
     abortRef.current = null;
     player.stop();
-    setMessages((m) => m.map((x) => (x.pending ? { ...x, pending: false, searching: false, meta: "interrompido" } : x)));
+    setMessages((m) => m.map((x) => (x.pending ? { ...x, pending: false, searching: false, githubLoading: false, meta: "interrompido" } : x)));
     setBusy(null);
   }, [player]);
 
@@ -117,7 +118,8 @@ export function useVoiceAssistant() {
     }
 
     setBusy("processing");
-    patch({ searching: searchPlan(text).needed });
+    const repo = githubPlan(text);
+    patch({ searching: !repo && searchPlan(text).needed, githubLoading: !!repo });
     const t0 = performance.now();
     try {
       const notes = notesStore.get().slice(0, 5).map((n) => n.text).join("; ");
@@ -134,7 +136,16 @@ export function useVoiceAssistant() {
         throw new Error(j.error || "A IA não respondeu.");
       }
       const reader = r.body.getReader();
-      patch({ searching: false });
+      patch({ searching: false, githubLoading: false });
+      let wikiMode = false;
+      const githubHeader = r.headers.get("x-eli-github");
+      if (githubHeader) {
+        try {
+          const data = JSON.parse(decodeURIComponent(githubHeader)) as { status: WebStatus; notice: string; checkedAt: string; url: string; title: string; wiki: boolean; files: string[] };
+          wikiMode = data.wiki;
+          patch({ wiki: wikiMode, webStatus: data.status, webNotice: data.notice, checkedAt: data.checkedAt, sources: data.status === "found" ? [{ title: data.title, url: data.url, provider: "GitHub" }] : [] });
+        } catch { /* Keep the text response usable. */ }
+      }
       const webHeader = r.headers.get("x-eli-research");
       if (webHeader) {
         try {
@@ -152,18 +163,23 @@ export function useVoiceAssistant() {
         const chunk = dec.decode(value, { stream: true });
         full += chunk;
         patch({ text: full });
-        for (const s of split.push(chunk)) {
+        for (const s of wikiMode ? [] : split.push(chunk)) {
           if (first) { first = false; patch({ meta: `1ª frase em ${Math.round(performance.now() - t0)} ms` }); }
           say(s, ctrl.signal);
         }
       }
-      for (const s of split.flush()) say(s, ctrl.signal);
+      if (wikiMode) {
+        const count = wikiPages(full).length;
+        const complete = count === 3;
+        say(complete ? "A documentação está pronta nas três páginas exibidas no diálogo." : "A documentação ficou incompleta. Você pode consultar o conteúdo recebido ou tentar novamente.", ctrl.signal);
+        patch({ meta: complete ? "wiki gerada" : "wiki incompleta" });
+      } else for (const s of split.flush()) say(s, ctrl.signal);
       patch({ pending: false, text: full.trim() || "…" });
       void finish(ctrl);
     } catch (e) {
       if (ctrl.signal.aborted) return;
       const msg = e instanceof Error ? e.message : "Erro desconhecido";
-      patch({ pending: false, searching: false, text: msg, meta: "erro" });
+      patch({ pending: false, searching: false, githubLoading: false, wiki: false, text: msg, meta: "erro" });
       setError(msg);
       setBusy(null);
       abortRef.current = null;
