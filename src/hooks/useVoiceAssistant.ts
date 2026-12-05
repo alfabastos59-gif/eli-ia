@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "@/l
 import { searchPlan, type WebSource, type WebStatus } from "@/lib/eli/search";
 import { githubPlan, wikiPages } from "@/lib/eli/github";
 import { publicApiPlan } from "@/lib/eli/public-apis";
+import { shouldBargeIn } from "@/lib/eli/speech";
 
 export type EliState = "standby" | "listening" | "processing" | "speaking" | "executing" | "error";
 export type Message = { id: string; role: "user" | "assistant"; text: string; meta?: string; pending?: boolean; searching?: boolean; githubLoading?: boolean; wiki?: boolean; sources?: Pick<WebSource, "title" | "url" | "provider">[]; webNotice?: string; checkedAt?: string; webStatus?: WebStatus };
@@ -192,7 +193,7 @@ export function useVoiceAssistant() {
     onFinal: (t) => { setInterim(""); void send(t); },
     onInterim: setInterim,
     onSpeechStart: () => {
-      if (settingsRef.current.bargeIn && (busyRef.current === "speaking" || busyRef.current === "processing")) interrupt();
+      if (settingsRef.current.bargeIn && shouldBargeIn(busyRef.current)) interrupt();
     },
   });
 

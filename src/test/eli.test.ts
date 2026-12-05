@@ -3,6 +3,7 @@ import { SentenceSplitter } from "@/lib/eli/sentences";
 import { evaluate } from "@/lib/eli/calc";
 import { parseIntent } from "@/lib/eli/commands";
 import { SYSTEM } from "@/lib/eli/persona";
+import { shouldBargeIn } from "@/lib/eli/speech";
 
 describe("sentence streaming", () => {
   it("emits a sentence as soon as its terminal punctuation and following space arrive", () => {
@@ -36,5 +37,14 @@ describe("identity", () => {
   it("ties the E.L.I. name to its creator Eliel Bastos", () => {
     expect(SYSTEM).toContain("Eliel Bastos");
     expect(SYSTEM).toMatch(/homenagem ao seu criador/i);
+  });
+});
+
+describe("speech interruption", () => {
+  it("interrupts only audible playback, never processing or execution", () => {
+    expect(shouldBargeIn("speaking")).toBe(true);
+    expect(shouldBargeIn("processing")).toBe(false);
+    expect(shouldBargeIn("executing")).toBe(false);
+    expect(shouldBargeIn(null)).toBe(false);
   });
 });

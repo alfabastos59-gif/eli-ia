@@ -14,3 +14,5 @@
 - [x] Exibir fontes, limitações e manter a conversa em caso de bloqueio.
 - [x] Diferenciar visualmente resultados encontrados, busca bloqueada e falha de conexão.
 - [x] Testar regras e verificar consultas reais pela interface.
+- [x] Impedir que ruído no microfone cancele respostas durante o processamento.
+- [x] Manter o diálogo e o campo de digitação visíveis em telas baixas.

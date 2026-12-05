@@ -53,8 +53,8 @@ function Index() {
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto grid max-w-6xl gap-6 px-4 pb-6 lg:grid-cols-[1fr_420px] lg:px-6">
-        <section className="flex flex-col items-center justify-center gap-4 pt-2 lg:min-h-[calc(100vh-90px)]">
+      <div className="relative z-10 mx-auto grid max-w-6xl gap-6 px-4 pb-6 md:grid-cols-[minmax(0,1fr)_420px] md:px-6">
+        <section className="flex min-w-0 flex-col items-center justify-center gap-4 pt-2 md:min-h-[calc(100vh-90px)]">
           <EnergyCore state={eli.state} level={eli.state === "speaking" ? outLevel : eli.stt.level} onClick={coreClick} />
           <div className="w-full max-w-md"><Waveform analyser={eli.analyser} micLevel={eli.stt.level} active={eli.stt.active} onLevel={setOutLevel} /></div>
           <div className="flex items-center gap-3">
@@ -72,7 +72,7 @@ function Index() {
           )}
         </section>
 
-        <section className="flex h-[70vh] flex-col rounded-3xl border border-neon/20 bg-card/70 p-5 backdrop-blur lg:h-[calc(100vh-90px)]">
+        <section className="flex h-[70vh] min-w-0 flex-col rounded-3xl border border-neon/20 bg-card/70 p-5 backdrop-blur md:h-[calc(100vh-90px)]">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-xs uppercase tracking-[0.3em] text-muted-foreground">Diálogo</h2>
             {eli.messages.length > 0 && <Button variant="ghost" size="sm" onClick={eli.clearHistory}><Trash2 /> Limpar</Button>}
