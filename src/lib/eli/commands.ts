@@ -1,4 +1,5 @@
 import { evaluate, formatNumber, spokenToExpr } from "./calc";
+import { publicApiPlan } from "./public-apis";
 
 export type Intent =
   | { kind: "weather"; city: string | null; tomorrow: boolean }
@@ -24,7 +25,7 @@ export function parseIntent(raw: string): Intent | null {
   if (add?.[1]) return { kind: "note.add", text: strip(add[1]) };
   if (/\b(list[ae]r?|ler|leia|quais s[ãa]o)\b.*\b(notas|anota[çc][õo]es)\b/.test(l) || /^minhas (notas|anota[çc][õo]es)/.test(l)) return { kind: "note.list" };
   if (/\b(apag[ae]r?|limp[ae]r?|exclu[ia]r?)\b.*\btodas\b.*\b(notas|anota[çc][õo]es)\b/.test(l)) return { kind: "note.clear" };
-  if (/\b(clima|temperatura|previs[ãa]o do tempo|previs[ãa]o|tempo)\b/.test(l) && !/\bquanto tempo\b|\btempo livre\b/.test(l)) {
+  if (/\b(clima|temperatura|previs[ãa]o do tempo|previs[ãa]o|tempo)\b/.test(l) && !/\bquanto tempo\b|\btempo livre\b/.test(l) && !publicApiPlan(t).needed) {
     const tomorrow = /\bamanh[ãa]\b/.test(l);
     const m = /\b(?:em|de|para|no|na)\s+([a-zà-ú][a-zà-ú\s'-]+?)(?:\s+(?:hoje|amanh[ãa]|agora))?[?.!]*$/i.exec(t);
     let city = m?.[1]?.trim() ?? null;

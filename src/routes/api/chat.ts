@@ -5,6 +5,8 @@ import { researchWeb } from "@/lib/eli/web-search";
 import { SYSTEM } from "@/lib/eli/persona";
 import { githubPlan } from "@/lib/eli/github";
 import { researchGitHub, WIKI_PROMPT } from "@/lib/eli/github-research";
+import { publicApiPlan } from "@/lib/eli/public-apis";
+import { researchPublicApis } from "@/lib/eli/public-apis-research";
 
 const chatInput = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(100),
@@ -20,6 +22,13 @@ export const Route = createFileRoute("/api/chat")({
         if (!parsed.success) return Response.json({ error: "Mensagem inválida ou muito longa." }, { status: 400 });
         const body = parsed.data;
         const question = body.messages.slice().reverse().find((m) => m.role === "user")?.content ?? "";
+        if (publicApiPlan(question).needed) {
+          const catalog = researchPublicApis(question);
+          return new Response(catalog.answer, { headers: {
+            "content-type": "text/plain; charset=utf-8", "cache-control": "no-store",
+            "x-eli-research": encodeURIComponent(JSON.stringify({ ...catalog.research, sources: catalog.research.sources.map(({ title, url, provider }) => ({ title, url, provider })) })),
+          } });
+        }
         const repo = githubPlan(question);
         const github = repo ? await researchGitHub(repo, request.signal) : null;
         const githubHeader = github && repo ? encodeURIComponent(JSON.stringify({ status: github.status, notice: github.notice, checkedAt: github.checkedAt, url: repo.url, title: `${repo.owner}/${repo.repo}`, wiki: repo.wiki && github.status === "found", files: github.files })) : null;

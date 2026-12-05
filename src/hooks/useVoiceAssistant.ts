@@ -8,6 +8,7 @@ import { currentPlace, geocode, weatherReport } from "@/lib/eli/weather";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "@/lib/eli/settings";
 import { searchPlan, type WebSource, type WebStatus } from "@/lib/eli/search";
 import { githubPlan, wikiPages } from "@/lib/eli/github";
+import { publicApiPlan } from "@/lib/eli/public-apis";
 
 export type EliState = "standby" | "listening" | "processing" | "speaking" | "executing" | "error";
 export type Message = { id: string; role: "user" | "assistant"; text: string; meta?: string; pending?: boolean; searching?: boolean; githubLoading?: boolean; wiki?: boolean; sources?: Pick<WebSource, "title" | "url" | "provider">[]; webNotice?: string; checkedAt?: string; webStatus?: WebStatus };
@@ -118,8 +119,9 @@ export function useVoiceAssistant() {
     }
 
     setBusy("processing");
-    const repo = githubPlan(text);
-    patch({ searching: !repo && searchPlan(text).needed, githubLoading: !!repo });
+    const catalogRequest = publicApiPlan(text).needed;
+    const repo = catalogRequest ? null : githubPlan(text);
+    patch({ searching: catalogRequest || (!repo && searchPlan(text).needed), githubLoading: !!repo });
     const t0 = performance.now();
     try {
       const notes = notesStore.get().slice(0, 5).map((n) => n.text).join("; ");

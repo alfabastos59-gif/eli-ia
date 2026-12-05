@@ -1,4 +1,7 @@
 # Melhorias da pesquisa do E.L.I.
+- [x] Incorporar o catálogo public-apis com licença e pesquisa por tema em português.
+- [x] Integrar recomendações no diálogo com fontes e requisitos, sem executar APIs desconhecidas.
+- [x] Testar filtros e verificar uma consulta real pela interface.
 - [x] Adaptar leitura de repositórios públicos e geração de wiki do GitHub-Wiki-Agent.
 - [x] Exibir três páginas com cópia, download e salvamento nas anotações.
 - [x] Testar análise, falhas e geração real pela interface.
