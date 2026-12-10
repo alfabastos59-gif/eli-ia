@@ -1,4 +1,6 @@
 # Melhorias da pesquisa do E.L.I.
+- [x] Adaptar localização geográfica do arquivo enviado e refinar consultas sem alterar a interface.
+- [x] Testar fontes geográficas, alternativas de busca e uma pergunta real no diálogo.
 - [x] Incorporar o catálogo public-apis com licença e pesquisa por tema em português.
 - [x] Integrar recomendações no diálogo com fontes e requisitos, sem executar APIs desconhecidas.
 - [x] Testar filtros e verificar uma consulta real pela interface.

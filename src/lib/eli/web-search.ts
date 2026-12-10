@@ -2,6 +2,7 @@ import { createServerOnlyFn } from "@tanstack/react-start";
 import { parseHTML } from "linkedom";
 import { searchPlan, type WebResearch, type WebSource, type WebStatus } from "./search";
 import { currencyCode, currencySources } from "./currency";
+import { placePlan, researchPlaces } from "./places";
 
 function plain(html: string) {
   return (parseHTML(`<html><body>${html}</body></html>`).document.body.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -133,6 +134,14 @@ async function duckDuckGo(query: string, signal: AbortSignal) {
 // Fetch only fixed providers; never follow arbitrary source URLs or relay bot checks.
 export const researchWeb = createServerOnlyFn(async (text: string, signal: AbortSignal): Promise<WebResearch> => {
   const plan = searchPlan(text);
+  const place = placePlan(text);
+  if (place) {
+    try {
+      const sources = await researchPlaces(place, signal);
+      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+      if (sources.length) return { sources, status: "found", checkedAt: new Date().toISOString(), notice: "Localização consultada no Open-Meteo (GeoNames). Lugares com nomes iguais aparecem como alternativas; não confunda coordenadas com trajetos, distâncias rodoviárias ou dados em tempo real." };
+    } catch (error) { if (signal.aborted) throw error; /* Keep the existing web providers as fallback. */ }
+  }
   const code = currencyCode(text);
   if (code) {
     const sources = await currencySources(code, signal);
