@@ -92,6 +92,44 @@ describe("web research via Agent-Reach (Exa)", () => {
     expect(searchPlan("Que horas são?").needed).toBe(false);
     expect(searchPlan("Olá, obrigado pela ajuda").needed).toBe(false);
   });
+  it("searches cinema schedules and other mutable-state questions", () => {
+    // Regression: Eliel's screenshot — "sabe me informar qual o filme da
+    // Marvel tá no cinema" was refused in ~1.9s without any research.
+    const plan = searchPlan("sabe me informar qual o filme da Marvel tá no cinema");
+    expect(plan).toMatchObject({ needed: true, current: true, wikipedia: false });
+    expect(plan.query).toContain("Marvel");
+    expect(plan.query).toContain("cinema");
+    expect(plan.query.toLowerCase()).not.toContain("sabe me informar");
+    for (const q of [
+      "qual filme tá em cartaz?",
+      "programação do cinema hoje",
+      "que horas é a sessão do filme?",
+      "vai ter show esse fim de semana?",
+      "o shopping tá aberto agora?",
+      "quem tá ganhando o jogo?",
+      "o que tá passando na TV?",
+      "tá rolando algum evento na cidade?",
+      "quanto tá a gasolina?",
+      "qual o horário de funcionamento da biblioteca?",
+      "tem ingresso pro teatro?",
+    ]) {
+      expect(searchPlan(q), q).toMatchObject({ needed: true, current: true, wikipedia: false });
+    }
+    // Personal conversation and local commands still skip the search cost,
+    // and common speech with schedule words is not a schedule question.
+    for (const q of [
+      "como você tá?",
+      "THEO, tudo bem?",
+      "que horas são?",
+      "Olá, obrigado pela ajuda",
+      "quanto é 15% de 200?",
+      "isso foi show de bola",
+      "preciso fazer um cartaz pra escola",
+      "quero aprender programação",
+    ]) {
+      expect(searchPlan(q).needed, q).toBe(false);
+    }
+  });
   it("parses Exa blocks and drops unsafe links", () => {
     const out = parseExa("Title: Cotação\nURL: https://example.com/dolar\nPublished: N/A\nHighlights:\nDólar 5,88\n\nTitle: Bad\nURL: javascript:alert(1)\n");
     expect(out).toEqual([{ title: "Cotação", url: "https://example.com/dolar", snippet: "Dólar 5,88", provider: "Exa" }]);
