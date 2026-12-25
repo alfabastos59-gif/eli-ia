@@ -1,6 +1,6 @@
-# Eli Ia
+# Theo Ia
 
-Quero criar o assistente virtual web E.L.I. com voz do Trunks, focado em alta velocidade de resposta, baixa latência e operação web independente.
+Quero criar o assistente virtual web THEO com voz do Trunks, focado em alta velocidade de resposta, baixa latência e operação web independente.
 
 Locked:
 - Aplicação Web independente completa, moderna e responsiva (React, Tailwind CSS, Lucide icons, Motion).
@@ -8,7 +8,7 @@ Locked:
 - Pipeline de streaming sentencial: processa e sintetiza a fala frase por frase (quebrando por pontuação como . ! ?) assim que os primeiros tokens chegam da IA, permitindo que a fala comece a tocar em ~1 segundo, sem aguardar o texto inteiro ser gerado.
 - Interrupção de fala (Barge-in): silenciamento instantâneo do AudioContext e cancelamento da geração em andamento assim que o microfone detectar voz do usuário.
 - Reconhecimento de fala universal (STT): Web Speech API como rota primária rápida e gravação com streaming de áudio/VAD como fallback para navegadores sem suporte nativo (Safari iOS e Firefox).
-- Identidade visual do E.L.I.: núcleo de energia animado central com paleta verde esmeralda e neon (#0B3D2E, #07291F, #00FF00), com estados visuais claros (standby, listening, processing, speaking com efeito pulsar, executing e error).
+- Identidade visual do THEO: núcleo de energia animado central com paleta verde esmeralda e neon (#0B3D2E, #07291F, #00FF00), com estados visuais claros (standby, listening, processing, speaking com efeito pulsar, executing e error).
 - Funcionalidades do assistente: consulta de clima e temperatura em tempo real (com fallback para Open-Meteo), anotações rápidas com criação/edição/exclusão/exportação, calculadora integrada, e comandos naturais.
 - Arquitetura limpa e modular: separar em hooks dedicados (useAudioPlayer, useSpeechRecognition, useVoiceAssistant) e componentes isolados em vez de concentrar o código em um único arquivo gigante.
 
@@ -21,7 +21,7 @@ build a real working app, not a clickable prototype; the screen and kit files sh
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://eli-ia.lovable.app
+**Live app**: https://theov2.lovable.app
 
 ## Build with Lovable
 
