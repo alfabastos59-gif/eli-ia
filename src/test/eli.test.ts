@@ -4,6 +4,7 @@ import { evaluate } from "@/lib/eli/calc";
 import { parseIntent } from "@/lib/eli/commands";
 import { SYSTEM } from "@/lib/eli/persona";
 import { shouldBargeIn } from "@/lib/eli/speech";
+import { weatherAnswer } from "@/lib/eli/weather";
 
 describe("sentence streaming", () => {
   it("emits a sentence as soon as its terminal punctuation and following space arrive", () => {
@@ -34,6 +35,33 @@ describe("commands", () => {
     expect(parseIntent("previsão do tempo amanhã")).toEqual({ kind: "weather", city: null, tomorrow: true });
     expect(parseIntent("clima amanhã em Salvador?")).toEqual({ kind: "weather", city: "Salvador", tomorrow: true });
     expect(parseIntent("qual o clima em Salvador hoje")).toEqual({ kind: "weather", city: "Salvador", tomorrow: false });
+  });
+  it("does not treat a region as a weather city", () => {
+    // Regression: "clima no sul do Brasil" dead-ended in "Não encontrei a
+    // cidade sul do Brasil." Regions must fall through to research/AI.
+    for (const q of [
+      "qual o clima no sul do Brasil?",
+      "como está o clima no sul do Brasil hoje?",
+      "previsão do tempo para o sul do Brasil",
+      "clima na região nordeste",
+      "temperatura no centro-oeste do Brasil",
+    ]) expect(parseIntent(q), q).toBeNull();
+    // A real city still answers locally, article cleaned.
+    expect(parseIntent("clima em Salvador amanhã")).toEqual({ kind: "weather", city: "Salvador", tomorrow: true });
+    expect(parseIntent("previsão do tempo para o Rio de Janeiro")).toEqual({ kind: "weather", city: "Rio de Janeiro", tomorrow: false });
+  });
+  it("falls through to research when weather geocoding fails", async () => {
+    const notFound = { geocode: async () => null };
+    await expect(weatherAnswer("Cidade Inexistente", false, notFound)).resolves.toBeNull();
+    const offline = { geocode: async () => { throw new Error("offline"); } };
+    await expect(weatherAnswer("Salvador", false, offline)).resolves.toBeNull();
+    const ok = {
+      geocode: async () => ({ name: "Salvador", lat: -12.97, lon: -38.5 }),
+      weatherReport: async () => "Agora em Salvador faz 28 graus.",
+    };
+    await expect(weatherAnswer("Salvador", false, ok)).resolves.toContain("28 graus");
+    // No city and no device location still asks, instead of searching blind.
+    await expect(weatherAnswer(null, false, { currentPlace: async () => null })).resolves.toContain("Diga a cidade");
   });
   it("adds notes", () => {
     expect(parseIntent("anote comprar pão")).toEqual({ kind: "note.add", text: "comprar pão" });

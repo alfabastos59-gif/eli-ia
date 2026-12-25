@@ -31,8 +31,14 @@ export function parseIntent(raw: string): Intent | null {
     const folded = l.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const tomorrow = /\bamanha\b/.test(folded) && !/\bdepois de amanha\b/.test(folded);
     const m = /\b(?:em|de|para|no|na)\s+([a-zà-ú][a-zà-ú\s'-]+?)(?:\s+(?:hoje|amanh[ãa]|agora))?[?.!]*$/i.exec(t);
-    let city = m?.[1]?.trim() ?? null;
+    let city = m?.[1]?.trim().replace(/^(?:o|a|os|as)\s+/i, "") ?? null;
     if (city && /^(hoje|amanh[ãa]|agora|aqui|tempo)$/i.test(city)) city = null;
+    // A region is not a city: geocoding "sul do Brasil" finds nothing and the
+    // local command used to dead-end there. Let research/AI answer instead.
+    if (city) {
+      const foldedCity = city.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      if (/^(?:regiao\s+)?(?:sul|norte|nordeste|sudeste|centro[-\s]oeste)(?:\s+do\s+(?:brasil|pais))?$/.test(foldedCity)) return null;
+    }
     return { kind: "weather", city, tomorrow };
   }
   if (/\b(que horas|horas s[ãa]o|hor[áa]rio atual)\b/.test(l)) return { kind: "time" };

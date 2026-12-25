@@ -1,14 +1,40 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
 import type { WebSource } from "./search";
 
+// Brazilian state names (accent-folded, longest first) used only to separate
+// a trailing qualifier from the place name: geocoding "Feira de Santana na
+// Bahia" as one name tends to find nothing, "Feira de Santana" finds the city
+// and the alternatives stay visible in the sources.
+const STATE_QUALIFIERS = [
+  "mato grosso do sul", "rio grande do norte", "rio grande do sul", "distrito federal",
+  "espirito santo", "minas gerais", "santa catarina", "rio de janeiro", "mato grosso",
+  "sao paulo", "alagoas", "amazonas", "ceara", "goias", "maranhao", "paraiba", "parana",
+  "pernambuco", "piaui", "rondonia", "roraima", "sergipe", "tocantins", "amapa", "bahia",
+  "acre", "para", "brasil",
+];
+
+function stripStateQualifier(name: string): string {
+  const folded = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  for (const state of STATE_QUALIFIERS) {
+    const suffix = new RegExp(`(?:^|\\s)(?:na|no|em)\\s+${state}$|\\s*,\\s*${state}$`).exec(folded);
+    if (!suffix || suffix.index === 0) continue;
+    // Drop the same number of trailing words from the original (accented) name.
+    const drop = suffix[0].replace(/,/g, " ").split(/\s+/).filter(Boolean).length;
+    const kept = name.replace(/,/g, " ").split(/\s+/).filter(Boolean).slice(0, -drop).join(" ").trim();
+    if (kept) return kept;
+  }
+  return name;
+}
+
 export function placePlan(text: string): string | null {
   const clean = text.trim().replace(/^(?:theo|e\.?l\.?i\.?)[,\s]+/i, "")
     .replace(/^(?:pesquise|busque|procure)\s+(?:na (?:web|internet)\s+)?(?:sobre\s+)?/i, "");
-  const match = /^(?:onde (?:fica|ficam|está|esta|se localiza)|(?:quais (?:são|sao) |qual (?:é|e) )?(?:as )?coordenadas (?:de|da|do))\s+(.+?)\s*[?!.]*$/i.exec(clean);
-  const name = match?.[1]?.replace(/[?!.]+$/, "").trim();
+  // Not anchored: "você sabe onde fica Feira de Santana?" is the same question.
+  const match = /(?:onde (?:fica|ficam|está|esta|se localiza)|(?:quais (?:são|sao) |qual (?:é|e) )?(?:as )?coordenadas (?:de|da|do))\s+(.+?)\s*[?!.]*$/i.exec(clean);
+  const rawName = match?.[1]?.replace(/[?!.]+$/, "").trim();
   // Nearby businesses and route distances require a different provider, not city geocoding.
-  if (!name || /\b(perto|próxim|proxim|restaurante|hospital|farmácia|farmacia|distância|distancia)\b/i.test(name)) return null;
-  return name.slice(0, 120);
+  if (!rawName || /\b(perto|próxim|proxim|restaurante|hospital|farmácia|farmacia|distância|distancia)\b/i.test(rawName)) return null;
+  return stripStateQualifier(rawName).slice(0, 120);
 }
 
 export function placeSources(data: unknown): WebSource[] {

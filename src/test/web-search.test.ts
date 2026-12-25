@@ -60,6 +60,38 @@ describe("web research via Agent-Reach (Exa)", () => {
     expect(searchPlan("Que horas são?").needed).toBe(false);
     expect(searchPlan("Quanto é 15% de 200?").needed).toBe(false);
   });
+  it("searches regional weather instead of refusing real-time data", () => {
+    // Regression: regional weather escaped both the local command (region is
+    // not a city) and the search trigger, landing on the bare model.
+    for (const q of [
+      "qual o clima no sul do Brasil?",
+      "vai chover no sul do Brasil?",
+      "como está o clima no nordeste hoje?",
+      "vai fazer frio em Curitiba?",
+      "qual a temperatura em Salvador?",
+    ]) {
+      expect(searchPlan(q), q).toMatchObject({ needed: true, current: true, wikipedia: false });
+    }
+  });
+  it("searches spoken place questions about Feira de Santana", () => {
+    // Regression: these phrasings never triggered research and the model
+    // claimed not to know where the city is.
+    for (const q of [
+      "me fala sobre Feira de Santana na Bahia",
+      "o que você sabe sobre Feira de Santana?",
+      "Feira de Santana fica onde?",
+      "onde fica Feira de Santana na Bahia?",
+      "você sabe onde fica Feira de Santana?",
+    ]) {
+      expect(searchPlan(q), q).toMatchObject({ needed: true, wikipedia: true });
+    }
+    expect(searchPlan("onde fica Feira de Santana na Bahia?").query).toBe("Feira de Santana na Bahia");
+    expect(searchPlan("me fala sobre Feira de Santana na Bahia").query).toBe("Feira de Santana na Bahia");
+    expect(searchPlan("Feira de Santana fica onde?").query).toBe("Feira de Santana");
+    // Conversation and local commands still skip the search cost.
+    expect(searchPlan("Que horas são?").needed).toBe(false);
+    expect(searchPlan("Olá, obrigado pela ajuda").needed).toBe(false);
+  });
   it("parses Exa blocks and drops unsafe links", () => {
     const out = parseExa("Title: Cotação\nURL: https://example.com/dolar\nPublished: N/A\nHighlights:\nDólar 5,88\n\nTitle: Bad\nURL: javascript:alert(1)\n");
     expect(out).toEqual([{ title: "Cotação", url: "https://example.com/dolar", snippet: "Dólar 5,88", provider: "Exa" }]);

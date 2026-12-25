@@ -26,6 +26,31 @@ export async function currentPlace(): Promise<Place | null> {
   );
 }
 
+type WeatherDeps = {
+  geocode?: (city: string) => Promise<Place | null>;
+  currentPlace?: () => Promise<Place | null>;
+  weatherReport?: (place: Place, tomorrow: boolean) => Promise<string>;
+};
+
+/**
+ * Local weather answer, or null when the question should fall through to web
+ * research/AI: a named place the geocoder cannot find (regions, typos) or a
+ * failing weather service must not dead-end in a dry refusal. With no city
+ * and no device location, asking for the city is still the right answer.
+ */
+export async function weatherAnswer(city: string | null, tomorrow: boolean, deps: WeatherDeps = {}): Promise<string | null> {
+  const geocodeFn = deps.geocode ?? geocode;
+  const currentPlaceFn = deps.currentPlace ?? currentPlace;
+  const reportFn = deps.weatherReport ?? weatherReport;
+  try {
+    const place = city ? await geocodeFn(city) : await currentPlaceFn();
+    if (!place) return city ? null : "Diga a cidade, por exemplo: clima em Salvador. Ou defina uma cidade padrão nas configurações.";
+    return await reportFn(place, tomorrow);
+  } catch {
+    return city ? null : "O serviço de clima não respondeu agora. Tente de novo em instantes.";
+  }
+}
+
 export async function weatherReport(place: Place, tomorrow: boolean) {
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=auto&forecast_days=2`;
   const r = await fetch(u);

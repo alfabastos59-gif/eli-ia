@@ -4,7 +4,7 @@ import { useSpeechRecognition } from "./useSpeechRecognition";
 import { SentenceSplitter } from "@/lib/eli/sentences";
 import { parseIntent } from "@/lib/eli/commands";
 import { notesStore } from "@/lib/eli/notes";
-import { currentPlace, geocode, weatherReport } from "@/lib/eli/weather";
+import { weatherAnswer } from "@/lib/eli/weather";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "@/lib/eli/settings";
 import { searchPlan, type WebSource, type WebStatus } from "@/lib/eli/search";
 import { githubPlan, wikiPages } from "@/lib/eli/github";
@@ -88,13 +88,11 @@ export function useVoiceAssistant() {
       case "time": return `Agora são ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.`;
       case "date": return `Hoje é ${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}.`;
       case "weather": {
-        try {
-          const city = intent.city ?? (settingsRef.current.defaultCity || null);
-          const place = city ? await geocode(city) : await currentPlace();
-          if (ctrl.signal.aborted) return "";
-          if (!place) return city ? `Não encontrei a cidade ${city}.` : "Diga a cidade, por exemplo: clima em Salvador. Ou defina uma cidade padrão nas configurações.";
-          return await weatherReport(place, intent.tomorrow);
-        } catch { return "O serviço de clima não respondeu agora. Tente de novo em instantes."; }
+        // Null means fall through to web research/AI (unknown place or a
+        // failing weather service), instead of a dry local refusal.
+        const answer = await weatherAnswer(intent.city ?? (settingsRef.current.defaultCity || null), intent.tomorrow);
+        if (ctrl.signal.aborted) return "";
+        return answer;
       }
     }
   }, []);

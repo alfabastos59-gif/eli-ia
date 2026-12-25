@@ -8,12 +8,21 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 describe("geographic research", () => {
   it("extracts spoken city location questions", () => {
     expect(placePlan("THEO, pesquise onde fica Salvador?")).toBe("Salvador");
-    expect(searchPlan("THEO, onde fica Salvador?")).toMatchObject({ needed: true, query: "onde fica Salvador" });
+    expect(searchPlan("THEO, onde fica Salvador?")).toMatchObject({ needed: true, query: "Salvador" });
   });
   it("recognizes coordinate and factual questions without routing greetings to search", () => {
     expect(placePlan("Quais são as coordenadas de Recife?")).toBe("Recife");
     expect(searchPlan("Quem inventou o telefone?").needed).toBe(true);
     expect(searchPlan("THEO, bom dia").needed).toBe(false);
+  });
+  it("separates the state qualifier and accepts unanchored phrasings", () => {
+    // Regression: "Feira de Santana na Bahia" went to geocoding as one dirty
+    // name, and "você sabe onde fica..." never matched the anchored regex.
+    expect(placePlan("onde fica Feira de Santana na Bahia?")).toBe("Feira de Santana");
+    expect(placePlan("você sabe onde fica Feira de Santana?")).toBe("Feira de Santana");
+    expect(placePlan("onde fica Feira de Santana, Bahia?")).toBe("Feira de Santana");
+    expect(placePlan("onde fica Campinas em São Paulo?")).toBe("Campinas");
+    expect(placePlan("onde fica a Bahia?")).toBe("a Bahia");
   });
   it("does not use city geocoding for nearby businesses", () => {
     expect(placePlan("Onde fica a farmácia perto de mim?")).toBeNull();
