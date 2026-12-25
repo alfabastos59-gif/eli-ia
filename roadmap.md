@@ -23,3 +23,4 @@
 - [x] Testar regras e verificar consultas reais pela interface.
 - [x] Impedir que ruído no microfone cancele respostas durante o processamento.
 - [x] Manter o diálogo e o campo de digitação visíveis em telas baixas.
+- [x] Testar e enviar a correção de segurança: limite por endereço e mesma origem nas rotas pagas (/api/chat, /api/tts, /api/stt), teto de resposta e tempo máximo nos provedores, fallback Lovable transparente e mais barato, e higiene do .env (.gitignore + .env.example; o .env commitado só tinha variáveis públicas do Supabase).

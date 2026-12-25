@@ -26,7 +26,10 @@ export function parseIntent(raw: string): Intent | null {
   if (/\b(list[ae]r?|ler|leia|quais s[ãa]o)\b.*\b(notas|anota[çc][õo]es)\b/.test(l) || /^minhas (notas|anota[çc][õo]es)/.test(l)) return { kind: "note.list" };
   if (/\b(apag[ae]r?|limp[ae]r?|exclu[ia]r?)\b.*\btodas\b.*\b(notas|anota[çc][õo]es)\b/.test(l)) return { kind: "note.clear" };
   if (/\b(clima|temperatura|previs[ãa]o do tempo|previs[ãa]o|tempo)\b/.test(l) && !/\bquanto tempo\b|\btempo livre\b/.test(l) && !publicApiPlan(t).needed) {
-    const tomorrow = /\bamanh[ãa]\b/.test(l);
+    // Match on the accent-folded text: \b is ASCII-only, so /\bamanhã\b/
+    // never matches at the end of a phrase and "amanhã" was read as today.
+    const folded = l.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const tomorrow = /\bamanha\b/.test(folded) && !/\bdepois de amanha\b/.test(folded);
     const m = /\b(?:em|de|para|no|na)\s+([a-zà-ú][a-zà-ú\s'-]+?)(?:\s+(?:hoje|amanh[ãa]|agora))?[?.!]*$/i.exec(t);
     let city = m?.[1]?.trim() ?? null;
     if (city && /^(hoje|amanh[ãa]|agora|aqui|tempo)$/i.test(city)) city = null;

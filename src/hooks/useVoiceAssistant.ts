@@ -141,6 +141,9 @@ export function useVoiceAssistant() {
         throw new Error(j.error || "A IA não respondeu.");
       }
       const reader = r.body.getReader();
+      // Honest cost signal: the free own key failed and paid Lovable
+      // credits answered instead.
+      const providerNote = r.headers.get("x-eli-provider") === "lovable-fallback" ? "via Lovable (crédito)" : null;
       patch({ searching: false, githubLoading: false });
       let wikiMode = false;
       const githubHeader = r.headers.get("x-eli-github");
@@ -181,7 +184,7 @@ export function useVoiceAssistant() {
         say(complete ? "A documentação está pronta nas três páginas exibidas no diálogo." : "A documentação ficou incompleta. Você pode consultar o conteúdo recebido ou tentar novamente.", ctrl.signal);
         patch({ meta: complete ? "wiki gerada" : "wiki incompleta" });
       } else for (const s of split.flush()) say(s, ctrl.signal);
-      patch({ pending: false, text: full.trim() });
+      patch({ pending: false, text: full.trim(), ...(providerNote ? { meta: providerNote } : {}) });
       void finish(ctrl);
     } catch (e) {
       if (ctrl.signal.aborted) return;

@@ -8,6 +8,15 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+
+# Secrets: real values live in the host's secret settings, never in git.
+# (.env was committed before this rule existed; ignoring does not untrack
+# it or erase history — remove it from the repo and rotate any real secret
+# it contained.)
+.env
+.env.*
+!.env.example
+
 dist
 dist-ssr
 .output

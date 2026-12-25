@@ -28,6 +28,13 @@ describe("commands", () => {
   it("routes weather with city", () => {
     expect(parseIntent("Qual o clima em Feira de Santana?")).toEqual({ kind: "weather", city: "Feira de Santana", tomorrow: false });
   });
+  it("recognizes tomorrow with or without the accent", () => {
+    expect(parseIntent("qual o clima em Salvador amanhã")).toEqual({ kind: "weather", city: "Salvador", tomorrow: true });
+    expect(parseIntent("qual o clima em Salvador amanha")).toEqual({ kind: "weather", city: "Salvador", tomorrow: true });
+    expect(parseIntent("previsão do tempo amanhã")).toEqual({ kind: "weather", city: null, tomorrow: true });
+    expect(parseIntent("clima amanhã em Salvador?")).toEqual({ kind: "weather", city: "Salvador", tomorrow: true });
+    expect(parseIntent("qual o clima em Salvador hoje")).toEqual({ kind: "weather", city: "Salvador", tomorrow: false });
+  });
   it("adds notes", () => {
     expect(parseIntent("anote comprar pão")).toEqual({ kind: "note.add", text: "comprar pão" });
   });

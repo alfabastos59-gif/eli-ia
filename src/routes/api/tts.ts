@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import refAsset from "@/assets/trunks-referencia.mp3.asset.json";
 import { mpEncode } from "@/lib/eli/msgpack";
+import { guardApi, providerSignal } from "@/lib/eli/api-guard";
 
 const REF_TEXT = "Ainda não entendo completamente o que aconteceu.";
 let refAudio: Uint8Array | null = null;
@@ -67,8 +68,16 @@ export const Route = createFileRoute("/api/tts")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const denied = guardApi(request, "tts");
+        if (denied) return denied;
         const b = (await request.json().catch(() => null)) as { text?: string; fishKey?: string; fishReferenceId?: string; geminiKey?: string; provider?: string } | null;
-        if (!b || typeof b.text !== "string" || [b.fishKey, b.fishReferenceId, b.geminiKey, b.provider].some((v) => v !== undefined && typeof v !== "string")) {
+        if (
+          !b || typeof b.text !== "string" ||
+          [b.fishKey, b.fishReferenceId, b.geminiKey, b.provider].some((v) => v !== undefined && typeof v !== "string") ||
+          (b.fishKey?.length ?? 0) > 500 || (b.geminiKey?.length ?? 0) > 500 ||
+          (b.fishReferenceId?.length ?? 0) > 200 ||
+          (b.provider !== undefined && !["auto", "fish", "gemini", "browser"].includes(b.provider))
+        ) {
           return Response.json({ error: "Pedido de voz inválido" }, { status: 400 });
         }
         const text = b?.text?.trim().slice(0, 600);
@@ -80,13 +89,13 @@ export const Route = createFileRoute("/api/tts")({
         const pref = b?.provider ?? "auto";
         if (fishKey && (pref === "auto" || pref === "fish")) {
           try {
-            const pcm = await fish(text, fishKey, refId, origin, request.signal);
+            const pcm = await fish(text, fishKey, refId, origin, providerSignal(request, 20_000));
             return new Response(pcm as unknown as BodyInit, { headers: { "content-type": "audio/pcm", "x-voice-provider": "fish" } });
           } catch (e) { errors.push(String(e)); }
         }
         if (pref !== "browser") {
           try {
-            const pcm = await gemini(text, b?.geminiKey?.trim(), request.signal);
+            const pcm = await gemini(text, b?.geminiKey?.trim(), providerSignal(request, 20_000));
             return new Response(pcm as unknown as BodyInit, { headers: { "content-type": "audio/pcm", "x-voice-provider": "gemini" } });
           } catch (e) { errors.push(String(e)); }
         }
