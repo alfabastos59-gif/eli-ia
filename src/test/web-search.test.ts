@@ -44,6 +44,22 @@ describe("web research via Agent-Reach (Exa)", () => {
     }
     expect(searchPlan("O que aconteceu com a Starship no dia vinte e três de dezembro?").query).toContain("23/12");
   });
+  it("searches everyday voice phrasings that used to slip through", () => {
+    for (const q of [
+      "O que tá acontecendo no mundo?",
+      "Qual o preço da gasolina em Salvador?",
+      "Teve algum acidente na BR-324?",
+      "Qual filme estreia essa semana?",
+      "Qual o próximo feriado?",
+      "Quando começa o ano letivo?",
+      "Quantos habitantes tem Salvador?",
+    ]) {
+      expect(searchPlan(q), q).toMatchObject({ needed: true, current: true, wikipedia: false });
+    }
+    // Local commands and conversation still answer directly, no search cost.
+    expect(searchPlan("Que horas são?").needed).toBe(false);
+    expect(searchPlan("Quanto é 15% de 200?").needed).toBe(false);
+  });
   it("parses Exa blocks and drops unsafe links", () => {
     const out = parseExa("Title: Cotação\nURL: https://example.com/dolar\nPublished: N/A\nHighlights:\nDólar 5,88\n\nTitle: Bad\nURL: javascript:alert(1)\n");
     expect(out).toEqual([{ title: "Cotação", url: "https://example.com/dolar", snippet: "Dólar 5,88", provider: "Exa" }]);

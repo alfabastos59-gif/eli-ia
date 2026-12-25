@@ -59,10 +59,10 @@ export function searchPlan(text: string) {
   const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const explicit = /\b(pesquis\w*|busqu\w*|busca|procure|procurar|na web|na internet|wikipedia)\b/.test(normalized);
   const date = explicitDate(normalized);
-  const relative = /\b(anteontem|semana passada|mes passado|ano passado|nessa semana|esta semana|nesta semana|nesse mes|este mes|neste mes|nesse ano|este ano|neste ano|ultimos dias)\b/.test(normalized);
-  const event = /\b(o que (aconteceu|houve)|aconteceu|como foi|lancou|lancamento|foi lancad\w*|estreou|venceu|perdeu|morreu|foi eleit\w*|eleicao|resultado)\b/.test(normalized);
+  const relative = /\b(anteontem|semana passada|mes passado|ano passado|nessa semana|essa semana|esta semana|nesta semana|nesse mes|esse mes|este mes|neste mes|nesse ano|esse ano|este ano|neste ano|ultimos dias|fim de semana|domingo passado|segunda passada|sabado passado)\b/.test(normalized);
+  const event = /\b(o que (aconteceu|houve|ta acontecendo|esta acontecendo)|aconteceu|acontecendo|como foi|lancou|lancamento|foi lancad\w*|estreou|estreia\w*|venceu|perdeu|morreu|foi eleit\w*|eleicao|resultado|acidente|incendio)\b/.test(normalized);
   const current = date !== null || relative || event ||
-    /\b(hoje|agora|atual\w*|recent\w*|ultim\w*|noticia\w*|cotacao|dolar|euro|bitcoin|placar|ontem|amanha|tempo real|quanto esta|quem ganhou)\b/.test(normalized);
+    /\b(hoje|agora|atual\w*|recent\w*|ultim\w*|noticia\w*|cotacao|dolar|euro|bitcoin|placar|ontem|amanha|tempo real|quanto esta|quem ganhou|preco|custa|proxim\w*|quando (comeca|termina|vai ser|e o|e a)|previsao|transito|habitantes|populacao)\b/.test(normalized);
   const encyclopedia = /\b(quem (e|foi|inventou|descobriu)|o que (e|sao)|onde (fica|ficam|esta|se localiza)|coordenadas|historia|significado|definicao|wikipedia)\b/.test(normalized);
   let query = text.trim().replace(/^(?:theo|e\.?l\.?i\.?)[,\s]+/i, "").replace(/^(?:pesquise|pesquisar|busque|buscar|procure|procurar)\s*(?:na (?:web|internet)\s*)?(?:sobre\s+|por\s+)?/i, "")
     .replace(/^(?:quem (?:é|foi)|o que (?:é|são)|qual (?:é )?a definição de)\s+/i, "").replace(/[?!.]+$/, "").trim().slice(0, 300);
