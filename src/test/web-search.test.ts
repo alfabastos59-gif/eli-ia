@@ -23,9 +23,44 @@ describe("web research via Agent-Reach (Exa)", () => {
   it("does not search for conversational greetings", () => {
     expect(searchPlan("Olá, obrigado pela ajuda").needed).toBe(false);
   });
+  it("searches dated event questions instead of refusing real-time news", () => {
+    // Regression: Eliel's screenshot — this used to return needed:false and the
+    // model answered from memory in ~1.1s, refusing to confirm the news.
+    const plan = searchPlan("Como foi o voo da Starship em 23 de dezembro de 2026?");
+    expect(plan).toMatchObject({ needed: true, current: true, wikipedia: false });
+    expect(plan.query).toContain("2026-12-23");
+  });
+  it("searches dates spoken in full and relative/event phrasings", () => {
+    for (const q of [
+      "O que aconteceu com a Starship no dia vinte e três de dezembro?",
+      "O que aconteceu anteontem na cidade?",
+      "Como foi o jogo da semana passada?",
+      "Quando foi o lançamento do foguete?",
+      "Quem venceu a eleição de outubro?",
+      "Qual foi o resultado da votação de 23/12/2026?",
+      "O que houve nessa semana no congresso?",
+    ]) {
+      expect(searchPlan(q), q).toMatchObject({ needed: true, current: true, wikipedia: false });
+    }
+    expect(searchPlan("O que aconteceu com a Starship no dia vinte e três de dezembro?").query).toContain("23/12");
+  });
   it("parses Exa blocks and drops unsafe links", () => {
     const out = parseExa("Title: Cotação\nURL: https://example.com/dolar\nPublished: N/A\nHighlights:\nDólar 5,88\n\nTitle: Bad\nURL: javascript:alert(1)\n");
     expect(out).toEqual([{ title: "Cotação", url: "https://example.com/dolar", snippet: "Dólar 5,88", provider: "Exa" }]);
+  });
+  it("keeps the Exa publication date on parsed sources", () => {
+    const out = parseExa("Title: Voo da Starship\nURL: https://example.com/starship\nPublished: 2026-12-23T18:30:00.000Z\nHighlights:\nLançamento realizado.");
+    expect(out).toEqual([{ title: "Voo da Starship", url: "https://example.com/starship", snippet: "Lançamento realizado.", publishedDate: "2026-12-23", provider: "Exa" }]);
+  });
+  it("sends the enriched dated query and returns dated sources with an encouraging notice", async () => {
+    const fetcher = vi.fn().mockResolvedValue(sse("Title: Voo da Starship\nURL: https://example.com/starship\nPublished: 2026-12-23\nHighlights:\nA Starship voou em 23 de dezembro de 2026."));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await researchWeb("Como foi o voo da Starship em 23 de dezembro de 2026?", new AbortController().signal);
+    expect(result.status).toBe("found");
+    expect(result.sources[0]?.publishedDate).toBe("2026-12-23");
+    expect(result.notice).toContain("publishedDate");
+    const body = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)) as { params: { arguments: { query: string } } };
+    expect(body.params.arguments.query).toContain("2026-12-23");
   });
   it("reports blocked on rate limit without breaking the chat", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response("x", { status: 429 }));

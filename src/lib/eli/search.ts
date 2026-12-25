@@ -1,13 +1,72 @@
-export type WebSource = { title: string; url: string; snippet: string; provider: "Exa" | "Wikipedia" | "DuckDuckGo" | "AwesomeAPI" | "Frankfurter" | "GitHub" | "Public APIs" | "Open-Meteo" };
+export type WebSource = { title: string; url: string; snippet: string; publishedDate?: string; provider: "Exa" | "Wikipedia" | "DuckDuckGo" | "AwesomeAPI" | "Frankfurter" | "GitHub" | "Public APIs" | "Open-Meteo" };
 export type WebStatus = "found" | "blocked" | "error" | "empty";
 export type WebResearch = { sources: WebSource[]; notice: string; checkedAt: string; status: WebStatus };
+
+const MONTHS: Record<string, number> = {
+  janeiro: 1, jan: 1, fevereiro: 2, fev: 2, marco: 3, mar: 3, abril: 4, abr: 4,
+  maio: 5, mai: 5, junho: 6, jun: 6, julho: 7, jul: 7, agosto: 8, ago: 8,
+  setembro: 9, set: 9, outubro: 10, out: 10, novembro: 11, nov: 11, dezembro: 12, dez: 12,
+};
+const MONTH_RE = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join("|");
+
+// Day numbers spoken in full, as voice questions usually arrive ("vinte e três de dezembro").
+const DAY_WORDS: Record<string, number> = {
+  primeiro: 1, um: 1, dois: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
+  dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16,
+  dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, "vinte e um": 21, "vinte e dois": 22,
+  "vinte e tres": 23, "vinte e quatro": 24, "vinte e cinco": 25, "vinte e seis": 26,
+  "vinte e sete": 27, "vinte e oito": 28, "vinte e nove": 29, trinta: 30, "trinta e um": 31,
+};
+const DAY_WORD_RE = Object.keys(DAY_WORDS).sort((a, b) => b.length - a.length).join("|");
+
+function pad(n: number) { return String(n).padStart(2, "0"); }
+
+// Extract an explicit date from the normalized text, returning a search-friendly
+// normalized form (ISO when the year is known) or null when there is none.
+function explicitDate(normalized: string): string | null {
+  let m = new RegExp(`\\b(\\d{1,2})\\s+de\\s+(${MONTH_RE})(?:\\s+de\\s+(\\d{4}))?\\b`).exec(normalized);
+  if (m) {
+    const day = Number(m[1]), month = MONTHS[m[2] ?? ""] ?? 0, year = m[3];
+    if (day >= 1 && day <= 31 && month) return year ? `${year}-${pad(month)}-${pad(day)}` : `${pad(day)}/${pad(month)}`;
+  }
+  m = new RegExp(`\\b(${DAY_WORD_RE})\\s+de\\s+(${MONTH_RE})(?:\\s+de\\s+(\\d{4}))?\\b`).exec(normalized);
+  if (m) {
+    const day = DAY_WORDS[m[1] ?? ""] ?? 0, month = MONTHS[m[2] ?? ""] ?? 0, year = m[3];
+    if (day && month) return year ? `${year}-${pad(month)}-${pad(day)}` : `${pad(day)}/${pad(month)}`;
+  }
+  m = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/.exec(normalized);
+  if (m) return `${m[1]}-${pad(Number(m[2]))}-${pad(Number(m[3]))}`;
+  m = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(normalized);
+  if (m) {
+    const day = Number(m[1]), month = Number(m[2]);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      const year = m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : null;
+      return year ? `${year}-${pad(month)}-${pad(day)}` : `${pad(day)}/${pad(month)}`;
+    }
+  }
+  m = new RegExp(`\\bdia\\s+(\\d{1,2})(?:\\s+de\\s+(${MONTH_RE}))?\\b`).exec(normalized);
+  if (m) {
+    const day = Number(m[1]), month = m[2] ? MONTHS[m[2]] ?? 0 : 0;
+    if (day >= 1 && day <= 31) return month ? `${pad(day)}/${pad(month)}` : `dia ${day}`;
+  }
+  // A bare month name ("eleição de outubro") still points at a dated event.
+  m = new RegExp(`\\b(${Object.keys(MONTHS).filter((k) => k.length > 3).join("|")})\\b`).exec(normalized);
+  if (m) return `${m[1]} de ${new Date().getFullYear()}`;
+  return null;
+}
 
 export function searchPlan(text: string) {
   const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const explicit = /\b(pesquis\w*|busqu\w*|busca|procure|procurar|na web|na internet|wikipedia)\b/.test(normalized);
-  const current = /\b(hoje|agora|atual\w*|recent\w*|ultim\w*|noticia\w*|cotacao|dolar|euro|bitcoin|placar|ontem|amanha|tempo real|quanto esta|quem ganhou|resultado do jogo)\b/.test(normalized);
+  const date = explicitDate(normalized);
+  const relative = /\b(anteontem|semana passada|mes passado|ano passado|nessa semana|esta semana|nesta semana|nesse mes|este mes|neste mes|nesse ano|este ano|neste ano|ultimos dias)\b/.test(normalized);
+  const event = /\b(o que (aconteceu|houve)|aconteceu|como foi|lancou|lancamento|foi lancad\w*|estreou|venceu|perdeu|morreu|foi eleit\w*|eleicao|resultado)\b/.test(normalized);
+  const current = date !== null || relative || event ||
+    /\b(hoje|agora|atual\w*|recent\w*|ultim\w*|noticia\w*|cotacao|dolar|euro|bitcoin|placar|ontem|amanha|tempo real|quanto esta|quem ganhou)\b/.test(normalized);
   const encyclopedia = /\b(quem (e|foi|inventou|descobriu)|o que (e|sao)|onde (fica|ficam|esta|se localiza)|coordenadas|historia|significado|definicao|wikipedia)\b/.test(normalized);
-  const query = text.trim().replace(/^(?:theo|e\.?l\.?i\.?)[,\s]+/i, "").replace(/^(?:pesquise|pesquisar|busque|buscar|procure|procurar)\s*(?:na (?:web|internet)\s*)?(?:sobre\s+|por\s+)?/i, "")
+  let query = text.trim().replace(/^(?:theo|e\.?l\.?i\.?)[,\s]+/i, "").replace(/^(?:pesquise|pesquisar|busque|buscar|procure|procurar)\s*(?:na (?:web|internet)\s*)?(?:sobre\s+|por\s+)?/i, "")
     .replace(/^(?:quem (?:é|foi)|o que (?:é|são)|qual (?:é )?a definição de)\s+/i, "").replace(/[?!.]+$/, "").trim().slice(0, 300);
+  // Enrich dated questions with the normalized date so providers match the right day.
+  if (date && !query.toLowerCase().includes(date.toLowerCase())) query = `${query} ${date}`.slice(0, 300);
   return { needed: explicit || current || encyclopedia, wikipedia: encyclopedia && !current, current, query };
 }

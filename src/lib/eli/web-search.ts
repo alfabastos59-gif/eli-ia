@@ -12,6 +12,15 @@ function plain(html: string) {
 const EXA_MCP = "https://mcp.exa.ai/mcp";
 const LIMIT_RE = /\b429\b|rate[ _-]?limit|too many requests|\bquota\b|credits?/i;
 
+// Keep the source publication date (ISO day) so the model can judge recency
+// instead of refusing dated questions for lack of dated evidence.
+function publishedDate(value: string | null | undefined): string | undefined {
+  const raw = value?.trim();
+  if (!raw || raw === "N/A") return undefined;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString().slice(0, 10);
+}
+
 export function parseExa(text: string): WebSource[] {
   const sources: WebSource[] = [];
   for (const raw of ("\n" + text.trim()).split(/\n(?=Title: )/)) {
@@ -31,7 +40,8 @@ export function parseExa(text: string): WebSource[] {
       if (sources.some((s) => s.url === url.href)) continue;
       const title = fields["title"] && fields["title"] !== "N/A" ? fields["title"] : url.hostname;
       const snippet = lines.slice(i).filter((l) => !/^(Highlights|Text):$/.test(l.trim())).join(" ").replace(/\s+/g, " ").trim();
-      sources.push({ title: title.slice(0, 180), url: url.href, snippet: snippet.slice(0, 700), provider: "Exa" });
+      const date = publishedDate(fields["published"]);
+      sources.push({ title: title.slice(0, 180), url: url.href, snippet: snippet.slice(0, 700), ...(date ? { publishedDate: date } : {}), provider: "Exa" });
       if (sources.length === 5) break;
     } catch { /* discard unsafe or malformed links */ }
   }
@@ -51,14 +61,15 @@ async function exaApiSearch(query: string, key: string, signal: AbortSignal): Pr
   });
   if (response.status === 402 || response.status === 429) throw new Error("blocked");
   if (!response.ok) { console.error("exa api", response.status, (await response.text().catch(() => "")).slice(0, 300)); throw new Error("unavailable"); }
-  const data = await response.json() as { results?: { title?: string | null; url?: string; highlights?: string[]; text?: string }[] };
+  const data = await response.json() as { results?: { title?: string | null; url?: string; publishedDate?: string | null; highlights?: string[]; text?: string }[] };
   const sources: WebSource[] = [];
   for (const r of data.results ?? []) {
     try {
       const url = new URL(r.url ?? "");
       if (!["http:", "https:"].includes(url.protocol) || sources.some((s) => s.url === url.href)) continue;
       const snippet = (r.highlights?.join(" ") ?? r.text ?? "").replace(/\s+/g, " ").trim();
-      sources.push({ title: (r.title || url.hostname).slice(0, 180), url: url.href, snippet: snippet.slice(0, 700), provider: "Exa" });
+      const date = publishedDate(r.publishedDate);
+      sources.push({ title: (r.title || url.hostname).slice(0, 180), url: url.href, snippet: snippet.slice(0, 700), ...(date ? { publishedDate: date } : {}), provider: "Exa" });
       if (sources.length === 5) break;
     } catch { /* discard malformed links */ }
   }
@@ -157,7 +168,10 @@ export const researchWeb = createServerOnlyFn(async (text: string, signal: Abort
   if (signal.aborted) throw new DOMException("Aborted", "AbortError");
   const sources = [...(exa.status === "fulfilled" ? exa.value : []), ...(fallback?.status === "fulfilled" ? fallback.value : []), ...(wiki.status === "fulfilled" ? wiki.value : [])].filter((source, i, all) => all.findIndex((s) => s.url === source.url) === i).slice(0, 7);
   let status: WebStatus = sources.length ? "found" : "empty";
-  let notice = "Busca Exa: os trechos podem estar incompletos ou defasados; não garantem dados em tempo real.";
+  const dated = sources.filter((s) => s.publishedDate);
+  let notice = dated.length
+    ? `Busca Exa: ${dated.length} fonte(s) trazem data de publicação (campo publishedDate); use essas datas para julgar a atualidade e responda com base nos trechos datados, sem recusar por falta de acesso a notícias.`
+    : "Busca Exa: os trechos podem estar incompletos ou defasados; não garantem dados em tempo real.";
   if (fallback) {
     const blocked = [exa, fallback].some((result) => result.status === "rejected" && result.reason instanceof Error && result.reason.message === "blocked");
     const foundWeb = fallback.status === "fulfilled" && fallback.value.length > 0;
