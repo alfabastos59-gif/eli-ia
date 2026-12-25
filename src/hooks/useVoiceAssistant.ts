@@ -10,6 +10,7 @@ import { searchPlan, type WebSource, type WebStatus } from "@/lib/eli/search";
 import { githubPlan, wikiPages } from "@/lib/eli/github";
 import { publicApiPlan } from "@/lib/eli/public-apis";
 import { shouldBargeIn } from "@/lib/eli/speech";
+import { readVoiceResponse } from "@/lib/eli/tts";
 
 export type EliState = "standby" | "listening" | "processing" | "speaking" | "executing" | "error";
 export type Message = { id: string; role: "user" | "assistant"; text: string; meta?: string; pending?: boolean; searching?: boolean; githubLoading?: boolean; wiki?: boolean; sources?: Pick<WebSource, "title" | "url" | "provider">[]; webNotice?: string; checkedAt?: string; webStatus?: WebStatus };
@@ -49,9 +50,10 @@ export function useVoiceAssistant() {
       method: "POST", signal, headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, provider: s.provider, fishKey: s.fishKey, fishReferenceId: s.fishReferenceId, geminiKey: s.geminiKey }),
     }).then(async (r) => {
-      if (!r.ok) throw new Error("tts");
-      setVoiceUsed(r.headers.get("x-voice-provider"));
-      return { kind: "pcm" as const, data: await r.arrayBuffer() };
+      const item = await readVoiceResponse(r, text);
+      if (signal.aborted) throw new DOMException("Interrompido", "AbortError");
+      if (item) setVoiceUsed(item.provider);
+      return item;
     }).catch((e: unknown) => {
       if (signal.aborted) throw e;
       setVoiceUsed("browser");

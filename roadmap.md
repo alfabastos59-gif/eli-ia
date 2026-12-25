@@ -1,4 +1,6 @@
 # Melhorias do THEO
+- [x] Tratar indisponibilidade da voz como alternativa do navegador, sem erro 503.
+- [x] Testar o pedido de voz e a reprodução alternativa no diálogo.
 - [x] Trocar o nome para THEO e validar a homenagem ao sobrinho de Eliel Bastos, preservando o visual.
 - [x] Adaptar localização geográfica do arquivo enviado e refinar consultas sem alterar a interface.
 - [x] Testar fontes geográficas, alternativas de busca e uma pergunta real no diálogo.

@@ -68,6 +68,9 @@ export const Route = createFileRoute("/api/tts")({
     handlers: {
       POST: async ({ request }) => {
         const b = (await request.json().catch(() => null)) as { text?: string; fishKey?: string; fishReferenceId?: string; geminiKey?: string; provider?: string } | null;
+        if (!b || typeof b.text !== "string" || [b.fishKey, b.fishReferenceId, b.geminiKey, b.provider].some((v) => v !== undefined && typeof v !== "string")) {
+          return Response.json({ error: "Pedido de voz inválido" }, { status: 400 });
+        }
         const text = b?.text?.trim().slice(0, 600);
         if (!text || !/[\p{L}\p{N}]/u.test(text)) return new Response(new Uint8Array(0) as unknown as BodyInit, { headers: { "content-type": "audio/pcm", "x-voice-provider": "none" } });
         const origin = new URL(request.url).origin;
@@ -87,8 +90,11 @@ export const Route = createFileRoute("/api/tts")({
             return new Response(pcm as unknown as BodyInit, { headers: { "content-type": "audio/pcm", "x-voice-provider": "gemini" } });
           } catch (e) { errors.push(String(e)); }
         }
-        console.error("tts failed", errors);
-        return Response.json({ error: errors.join(" | ") || "Sem provedor" }, { status: 503 });
+        if (request.signal.aborted) return new Response(null, { status: 204 });
+        // Provider outages are recoverable: the client speaks the original sentence.
+        // Do not expose provider responses (which can include private diagnostics).
+        if (errors.length) console.warn("tts: serviço de voz indisponível; usando voz do navegador");
+        return new Response(null, { status: 204, headers: { "x-voice-provider": "browser", "cache-control": "no-store" } });
       },
     },
   },
