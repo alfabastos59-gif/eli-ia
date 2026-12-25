@@ -7,6 +7,7 @@ import { githubPlan } from "@/lib/eli/github";
 import { researchGitHub, WIKI_PROMPT } from "@/lib/eli/github-research";
 import { publicApiPlan } from "@/lib/eli/public-apis";
 import { researchPublicApis } from "@/lib/eli/public-apis-research";
+import { chatTextStream } from "@/lib/eli/chat-stream";
 
 const chatInput = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(100),
@@ -87,31 +88,7 @@ export const Route = createFileRoute("/api/chat")({
           return Response.json({ error: msg }, { status: upstream.status });
         }
         // Re-emit only text deltas as a plain text stream.
-        const reader = upstream.body.getReader();
-        const dec = new TextDecoder();
-        const enc = new TextEncoder();
-        let buf = "";
-        const stream = new ReadableStream<Uint8Array>({
-          async pull(controller) {
-            const { value, done } = await reader.read();
-            if (done) { controller.close(); return; }
-            buf += dec.decode(value, { stream: true });
-            const lines = buf.split("\n");
-            buf = lines.pop() ?? "";
-            for (const line of lines) {
-              const t = line.trim();
-              if (!t.startsWith("data:")) continue;
-              const data = t.slice(5).trim();
-              if (data === "[DONE]") continue;
-              try {
-                const j = JSON.parse(data) as { choices?: { delta?: { content?: string } }[] };
-                const c = j.choices?.[0]?.delta?.content;
-                if (c) controller.enqueue(enc.encode(c));
-              } catch { /* partial */ }
-            }
-          },
-          cancel() { void reader.cancel(); },
-        });
+        const stream = chatTextStream(upstream.body);
         const headers = new Headers({ "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
         if (research) headers.set("x-eli-research", encodeURIComponent(JSON.stringify({ ...research, sources: research.sources.map(({ title, url, provider }) => ({ title, url, provider })) })));
         if (githubHeader) headers.set("x-eli-github", githubHeader);

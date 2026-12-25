@@ -1,4 +1,6 @@
 # Melhorias do THEO
+- [ ] Corrigir o repasse do chat publicado, preservando fragmentos e metadados iniciais.
+- [ ] Testar duas perguntas seguidas e impedir respostas vazias silenciosas.
 - [x] Tratar indisponibilidade da voz como alternativa do navegador, sem erro 503.
 - [x] Testar o pedido de voz e a reprodução alternativa no diálogo.
 - [x] Trocar o nome para THEO e validar a homenagem ao sobrinho de Eliel Bastos, preservando o visual.

@@ -173,13 +173,15 @@ export function useVoiceAssistant() {
           say(s, ctrl.signal);
         }
       }
+      full += dec.decode();
+      if (!full.trim()) throw new Error("A resposta chegou vazia. Tente enviar sua pergunta novamente.");
       if (wikiMode) {
         const count = wikiPages(full).length;
         const complete = count === 3;
         say(complete ? "A documentação está pronta nas três páginas exibidas no diálogo." : "A documentação ficou incompleta. Você pode consultar o conteúdo recebido ou tentar novamente.", ctrl.signal);
         patch({ meta: complete ? "wiki gerada" : "wiki incompleta" });
       } else for (const s of split.flush()) say(s, ctrl.signal);
-      patch({ pending: false, text: full.trim() || "…" });
+      patch({ pending: false, text: full.trim() });
       void finish(ctrl);
     } catch (e) {
       if (ctrl.signal.aborted) return;
