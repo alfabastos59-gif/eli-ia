@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Calculator, Mic, MicOff, NotebookPen, Send, Settings2, Square, Trash2, X, AlertTriangle } from "lucide-react";
+import { Mic, MicOff, Send, Square, Trash2, X, AlertTriangle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useVoiceAssistant } from "@/hooks/useVoiceAssistant";
 import { EnergyCore } from "@/components/eli/EnergyCore";
@@ -8,7 +8,6 @@ import { Waveform } from "@/components/eli/Waveform";
 import { Transcript } from "@/components/eli/Transcript";
 import { NotesPanel } from "@/components/eli/NotesPanel";
 import { CalculatorPanel } from "@/components/eli/CalculatorPanel";
-import { SettingsDialog } from "@/components/eli/SettingsDialog";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -30,7 +29,6 @@ const VOICE_LABEL: Record<string, string> = { fish: "Voz: Trunks (Fish Audio)", 
 function Index() {
   const eli = useVoiceAssistant();
   const [text, setText] = useState("");
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [outLevel, setOutLevel] = useState(0);
   const busy = eli.state === "processing" || eli.state === "speaking" || eli.state === "executing";
 
@@ -45,11 +43,6 @@ function Index() {
           <span className="size-2 rounded-full bg-neon shadow-neon" />
           <h1 className="font-display text-sm font-semibold tracking-[0.3em]">THEO</h1>
           <span className="hidden font-mono text-[10px] uppercase tracking-widest text-muted-foreground sm:inline">{eli.voiceUsed ? VOICE_LABEL[eli.voiceUsed] : "Pronto"} · STT {eli.stt.mode === "native" ? "nativo" : "gravação"}</span>
-        </div>
-        <div className="flex gap-1">
-          <Button variant="ghost" size="icon" aria-label="Anotações" onClick={() => eli.setPanel(eli.panel === "notes" ? null : "notes")}><NotebookPen /></Button>
-          <Button variant="ghost" size="icon" aria-label="Calculadora" onClick={() => eli.setPanel(eli.panel === "calc" ? null : "calc")}><Calculator /></Button>
-          <Button variant="ghost" size="icon" aria-label="Configurações" onClick={() => setSettingsOpen(true)}><Settings2 /></Button>
         </div>
       </header>
 
@@ -104,7 +97,6 @@ function Index() {
         )}
       </AnimatePresence>
 
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} settings={eli.settings} onSave={eli.setSettings} />
     </main>
   );
 }
