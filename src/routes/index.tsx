@@ -14,9 +14,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "E.L.I. — Assistente de voz com a voz do Trunks" },
+      { title: "THEO — Assistente de voz com a voz do Trunks" },
       { name: "description", content: "Assistente virtual por voz com respostas em tempo real, clima, anotações e calculadora." },
-      { property: "og:title", content: "E.L.I. — Assistente de voz" },
+      { property: "og:title", content: "THEO — Assistente de voz" },
       { property: "og:description", content: "Fale e ouça a resposta em cerca de um segundo, com a voz do Trunks do Futuro." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -43,7 +43,7 @@ function Index() {
       <header className="relative z-10 flex items-center justify-between px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
           <span className="size-2 rounded-full bg-neon shadow-neon" />
-          <h1 className="font-display text-sm font-semibold tracking-[0.3em]">E.L.I.</h1>
+          <h1 className="font-display text-sm font-semibold tracking-[0.3em]">THEO</h1>
           <span className="hidden font-mono text-[10px] uppercase tracking-widest text-muted-foreground sm:inline">{eli.voiceUsed ? VOICE_LABEL[eli.voiceUsed] : "Pronto"} · STT {eli.stt.mode === "native" ? "nativo" : "gravação"}</span>
         </div>
         <div className="flex gap-1">

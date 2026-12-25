@@ -34,9 +34,15 @@ describe("commands", () => {
 });
 
 describe("identity", () => {
-  it("ties the E.L.I. name to its creator Eliel Bastos", () => {
+  it("identifies THEO and its creator without reusing the ELIO meaning", () => {
     expect(SYSTEM).toContain("Eliel Bastos");
-    expect(SYSTEM).toMatch(/homenagem ao seu criador/i);
+    expect(SYSTEM).toContain("Você é THEO,");
+    expect(SYSTEM).toContain("criado por Eliel Bastos em 2026");
+    expect(SYSTEM).toContain("não invente uma sigla ou significado");
+    expect(SYSTEM).not.toContain("Elo de Linguagem");
+  });
+  it("explains that THEO honors the creator's nephew", () => {
+    expect(SYSTEM).toContain("em homenagem a Theo, sobrinho do seu criador, Eliel Bastos");
   });
 });
 

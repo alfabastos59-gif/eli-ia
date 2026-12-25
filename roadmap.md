@@ -1,4 +1,5 @@
-# Melhorias da pesquisa do E.L.I.
+# Melhorias do THEO
+- [x] Trocar o nome para THEO e validar a homenagem ao sobrinho de Eliel Bastos, preservando o visual.
 - [x] Adaptar localização geográfica do arquivo enviado e refinar consultas sem alterar a interface.
 - [x] Testar fontes geográficas, alternativas de busca e uma pergunta real no diálogo.
 - [x] Incorporar o catálogo public-apis com licença e pesquisa por tema em português.

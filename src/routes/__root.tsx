@@ -81,9 +81,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "E.L.I. — Assistente de voz" },
+      { title: "THEO — Assistente de voz" },
       { name: "description", content: "Assistente virtual por voz com a voz do Trunks do Futuro." },
-      { property: "og:title", content: "E.L.I. — Assistente de voz" },
+      { property: "og:title", content: "THEO — Assistente de voz" },
       { property: "og:description", content: "Assistente virtual por voz com a voz do Trunks do Futuro." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

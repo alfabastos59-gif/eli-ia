@@ -2,7 +2,7 @@ import { createServerOnlyFn } from "@tanstack/react-start";
 import type { WebSource } from "./search";
 
 export function placePlan(text: string): string | null {
-  const clean = text.trim().replace(/^e\.?l\.?i\.?[,\s]+/i, "")
+  const clean = text.trim().replace(/^(?:theo|e\.?l\.?i\.?)[,\s]+/i, "")
     .replace(/^(?:pesquise|busque|procure)\s+(?:na (?:web|internet)\s+)?(?:sobre\s+)?/i, "");
   const match = /^(?:onde (?:fica|ficam|está|esta|se localiza)|(?:quais (?:são|sao) |qual (?:é|e) )?(?:as )?coordenadas (?:de|da|do))\s+(.+?)\s*[?!.]*$/i.exec(clean);
   const name = match?.[1]?.replace(/[?!.]+$/, "").trim();

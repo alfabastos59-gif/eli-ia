@@ -7,13 +7,13 @@ import { researchWeb } from "@/lib/eli/web-search";
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 describe("geographic research", () => {
   it("extracts spoken city location questions", () => {
-    expect(placePlan("E.L.I., pesquise onde fica Salvador?")).toBe("Salvador");
-    expect(searchPlan("E.L.I., onde fica Salvador?")).toMatchObject({ needed: true, query: "onde fica Salvador" });
+    expect(placePlan("THEO, pesquise onde fica Salvador?")).toBe("Salvador");
+    expect(searchPlan("THEO, onde fica Salvador?")).toMatchObject({ needed: true, query: "onde fica Salvador" });
   });
   it("recognizes coordinate and factual questions without routing greetings to search", () => {
     expect(placePlan("Quais são as coordenadas de Recife?")).toBe("Recife");
     expect(searchPlan("Quem inventou o telefone?").needed).toBe(true);
-    expect(searchPlan("E.L.I., bom dia").needed).toBe(false);
+    expect(searchPlan("THEO, bom dia").needed).toBe(false);
   });
   it("does not use city geocoding for nearby businesses", () => {
     expect(placePlan("Onde fica a farmácia perto de mim?")).toBeNull();

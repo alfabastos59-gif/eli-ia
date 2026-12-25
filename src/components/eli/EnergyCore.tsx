@@ -10,7 +10,7 @@ export function EnergyCore({ state, level, onClick }: { state: EliState; level: 
   const err = state === "error";
   const spin = state === "processing" || state === "executing";
   return (
-    <button onClick={onClick} aria-label={`Núcleo E.L.I. — ${LABEL[state]}`} className="group relative grid size-64 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-80">
+    <button onClick={onClick} aria-label={`Núcleo THEO — ${LABEL[state]}`} className="group relative grid size-64 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-80">
       <motion.div className={`absolute inset-0 rounded-full ${err ? "bg-destructive/20" : "bg-neon/10"} blur-3xl`}
         animate={{ scale: speaking ? [1, 1.25 + level * 0.4, 1] : state === "listening" ? [1, 1.08, 1] : 1, opacity: state === "standby" ? 0.5 : 1 }}
         transition={{ duration: speaking ? 0.6 : 2.4, repeat: Infinity, ease: "easeInOut" }} />
@@ -26,7 +26,7 @@ export function EnergyCore({ state, level, onClick }: { state: EliState; level: 
         animate={{ opacity: state === "standby" ? [0.35, 0.55, 0.35] : speaking ? 0.6 + level * 0.4 : 0.8 }}
         transition={{ duration: 2.8, repeat: Infinity }} />
       <div className="relative text-center">
-        <div className="font-display text-3xl font-bold tracking-[0.3em] text-core-foreground sm:text-4xl">E.L.I.</div>
+        <div className="font-display text-3xl font-bold tracking-[0.3em] text-core-foreground sm:text-4xl">THEO</div>
         <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.35em] text-core-foreground/80">{LABEL[state]}</div>
       </div>
     </button>
