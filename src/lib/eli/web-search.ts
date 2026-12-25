@@ -184,5 +184,19 @@ export const researchWeb = createServerOnlyFn(async (text: string, signal: Abort
   }
   if (code) notice += " As fontes diretas de câmbio também não responderam; não foi possível obter uma cotação estruturada.";
   if (plan.wikipedia && wiki.status === "rejected") notice += " A Wikipedia também está indisponível.";
-  return { sources, notice, checkedAt: new Date().toISOString(), status };
+  // Eliel's reference cinema: surface its official schedule page as a source
+  // (visible on screen) and tell the model to prefer it / point to it instead
+  // of only refusing. Its snippet confirms no film or time by itself, so the
+  // search status above still reflects only what providers actually returned.
+  const preferredCinema = plan.preferredCinema;
+  if (preferredCinema && !sources.some((s) => s.url === preferredCinema.url)) {
+    sources.unshift({
+      title: "Orient Cinemas Boulevard Shopping — programação",
+      url: preferredCinema.url,
+      snippet: "Página oficial de programação do Orient Cinemas Boulevard Shopping, em Feira de Santana, no ingresso.com. Consulte nela os filmes em cartaz e os horários das sessões.",
+      provider: "ingresso.com",
+    });
+    notice += ` ${preferredCinema.note}`;
+  }
+  return { sources: sources.slice(0, 7), notice, checkedAt: new Date().toISOString(), status };
 });

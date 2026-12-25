@@ -1,4 +1,18 @@
-export type WebSource = { title: string; url: string; snippet: string; publishedDate?: string; provider: "Exa" | "Wikipedia" | "DuckDuckGo" | "AwesomeAPI" | "Frankfurter" | "GitHub" | "Public APIs" | "Open-Meteo" };
+export type WebSource = { title: string; url: string; snippet: string; publishedDate?: string; provider: "Exa" | "Wikipedia" | "DuckDuckGo" | "AwesomeAPI" | "Frankfurter" | "GitHub" | "Public APIs" | "Open-Meteo" | "ingresso.com" };
+
+// Eliel's reference cinema: when a cinema/schedule question names Feira de
+// Santana (or no city at all), prefer its official schedule page instead of
+// refusing. The note only rides along on cinema questions, so the prompt of
+// every other question stays lean.
+export const FEIRA_CINEMA = {
+  name: "Orient Cinemas Boulevard Shopping (Feira de Santana)",
+  url: "https://www.ingresso.com/cinema/orient-cinemas-boulevard-shopping?city=feira-de-santana",
+  note: "Fonte preferencial de cinema: a página oficial de programação do Orient Cinemas Boulevard Shopping, em Feira de Santana, é https://www.ingresso.com/cinema/orient-cinemas-boulevard-shopping?city=feira-de-santana . Para filme em cartaz, sessão ou horário desse cinema, prefira essa página e as fontes dela. Se os trechos buscados não confirmarem o filme ou o horário, não invente: diga que não conseguiu confirmar e indique esse link exato para a pessoa conferir a programação (exceção à regra de não falar URLs).",
+} as const;
+
+// Cities that mean the question is NOT about Feira de Santana, so the
+// preferred cinema must not be forced into the query or the prompt.
+const OTHER_CITIES = /\b(salvador|sao paulo|rio de janeiro|brasilia|belo horizonte|curitiba|fortaleza|recife|porto alegre|manaus|belem|goiania|campinas|aracaju|maceio|natal|joao pessoa|vitoria|florianopolis|cuiaba|campo grande|teresina|sao luis|vitoria da conquista|itamaraju|itabuna|ilheus|juazeiro|petrolina|barreiras|teixeira de freitas|camacari|lauro de freitas|simoes filho|alagoinhas|santo antonio de jesus|jequie)\b/;
 export type WebStatus = "found" | "blocked" | "error" | "empty";
 export type WebResearch = { sources: WebSource[]; notice: string; checkedAt: string; status: WebStatus };
 
@@ -74,6 +88,10 @@ export function searchPlan(text: string) {
     || /\bquem (ta|esta) (ganhando|jogando|liderando|na frente)\b/.test(normalized)
     || /\bqual (o |a |os |as )?\w+[^?]{0,50}\b(ta|esta) (no|na|em|passando|rolando|ganhando|aberto|fechado)\b/.test(normalized)
     || /\bcomo (ta|esta) (o|a) (transito|clima|tempo|jogo|placar|dolar|preco|mercado|bolsa)\b/.test(normalized);
+  // Cinema topic (narrower than schedule: theatre/show/library hours do not
+  // get the Feira cinema note). Another named city opts out of the default.
+  const cinemaTopic = /\b(cinema|em cartaz|cartaz (do|de) (cinema|filme)|programacao (do|da|de) (cinema|filme)|sessao (do|da|de) (filme|cinema)|sessoes de cinema|filme\w*[^?]{0,40}\b(estreia|estreou|em cartaz|no cinema)|ingresso\w*[^?]{0,30}\b(cinema|filme))\b/.test(normalized);
+  const feiraCinema = cinemaTopic && !OTHER_CITIES.test(normalized);
   const current = date !== null || relative || event || schedule || mutable ||
     /\b(hoje|agora|atual\w*|recent\w*|ultim\w*|noticia\w*|cotacao|dolar|euro|bitcoin|placar|ontem|amanha|tempo real|quanto esta|quem ganhou|preco|custa|proxim\w*|quando (comeca|termina|vai ser|e o|e a)|previsao|clima|vai chover|chover|frio|calor|temperatura|transito|habitantes|populacao)\b/.test(normalized);
   const encyclopedia = /\b(quem (e|foi|inventou|descobriu)|o que (e|sao)|onde (fica|ficam|esta|se localiza)|fica onde|coordenadas|historia|significado|definicao|wikipedia|(?:me )?(?:fala|fale|conta|conte) (?:um pouco )?sobre|o que voce sabe sobre)\b/.test(normalized);
@@ -88,5 +106,17 @@ export function searchPlan(text: string) {
     .replace(/[?!.]+$/, "").trim().slice(0, 300);
   // Enrich dated questions with the normalized date so providers match the right day.
   if (date && !query.toLowerCase().includes(date.toLowerCase())) query = `${query} ${date}`.slice(0, 300);
-  return { needed: explicit || current || encyclopedia, wikipedia: encyclopedia && !current, current, query };
+  // Bias cinema searches toward the official schedule page Eliel pointed to.
+  // Plain terms (not site:) suit both Exa's semantic search and DuckDuckGo.
+  if (feiraCinema && !/orient|ingresso\.com/i.test(query)) {
+    query = `${query} Orient Cinemas Boulevard Shopping Feira de Santana ingresso.com`.slice(0, 300);
+  }
+  return {
+    needed: explicit || current || encyclopedia,
+    wikipedia: encyclopedia && !current,
+    current,
+    query,
+    cinema: cinemaTopic,
+    preferredCinema: feiraCinema ? FEIRA_CINEMA : null,
+  };
 }

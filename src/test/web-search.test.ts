@@ -130,6 +130,38 @@ describe("web research via Agent-Reach (Exa)", () => {
       expect(searchPlan(q).needed, q).toBe(false);
     }
   });
+  it("prefers Eliel's Feira de Santana cinema page on cinema questions", async () => {
+    // Eliel passed the official schedule page for the THEO to know/use:
+    // Orient Cinemas Boulevard Shopping on ingresso.com.
+    const plan = searchPlan("sabe me informar qual o filme da Marvel tá no cinema");
+    expect(plan).toMatchObject({ needed: true, current: true, wikipedia: false, cinema: true });
+    expect(plan.query).toContain("Marvel");
+    expect(plan.query).toContain("Orient Cinemas Boulevard Shopping Feira de Santana ingresso.com");
+    expect(plan.preferredCinema?.url).toBe("https://www.ingresso.com/cinema/orient-cinemas-boulevard-shopping?city=feira-de-santana");
+    expect(plan.preferredCinema?.note).toContain("não invente");
+    // Naming Feira keeps the preference; naming another city opts out.
+    expect(searchPlan("qual filme tá em cartaz em Feira de Santana?").preferredCinema).not.toBeNull();
+    const salvador = searchPlan("qual filme tá em cartaz em Salvador?");
+    expect(salvador).toMatchObject({ needed: true, cinema: true, preferredCinema: null });
+    expect(salvador.query).not.toContain("ingresso.com");
+    expect(salvador.query).not.toContain("Boulevard");
+    // Non-cinema questions never carry the note (prompt stays lean).
+    for (const q of ["qual o preço da gasolina?", "tem ingresso pro teatro?", "qual o horário de funcionamento da biblioteca?", "como você tá?"]) {
+      expect(searchPlan(q).preferredCinema, q).toBeNull();
+    }
+    // The research result surfaces the official page as a source and the
+    // notice instructs preferring/pointing to it instead of only refusing.
+    const fetcher = vi.fn().mockResolvedValue(sse("Title: Programação\nURL: https://example.com/cinema\nHighlights:\nFilme da Marvel em cartaz."));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await researchWeb("sabe me informar qual o filme da Marvel tá no cinema", new AbortController().signal);
+    const body = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)) as { params: { arguments: { query: string } } };
+    expect(body.params.arguments.query).toContain("ingresso.com");
+    expect(result.sources[0]).toMatchObject({
+      provider: "ingresso.com",
+      url: "https://www.ingresso.com/cinema/orient-cinemas-boulevard-shopping?city=feira-de-santana",
+    });
+    expect(result.notice).toContain("orient-cinemas-boulevard-shopping");
+  });
   it("parses Exa blocks and drops unsafe links", () => {
     const out = parseExa("Title: Cotação\nURL: https://example.com/dolar\nPublished: N/A\nHighlights:\nDólar 5,88\n\nTitle: Bad\nURL: javascript:alert(1)\n");
     expect(out).toEqual([{ title: "Cotação", url: "https://example.com/dolar", snippet: "Dólar 5,88", provider: "Exa" }]);
